@@ -78,7 +78,6 @@ footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--mut);fon
   .grid{grid-template-columns:1fr 1fr}
   .steps{grid-template-columns:1fr}
   .nl{display:none}
-  .pc{display:block}
 }
 @media (max-width:520px){.grid{gap:10px}.f{padding:16px;border-radius:18px}.f b{font-size:13px;margin:10px 0 4px}.f p{font-size:12.5px}.ic{width:34px;height:34px}.btn{width:100%;justify-content:center}.shots img{width:200px}}
 @media (prefers-reduced-motion:reduce){.phone{animation:none}.rv{opacity:1;transform:none;transition:none}}
@@ -168,6 +167,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--mut);fon
 <div class="wrap"><footer><span>© 2026 FLEAM</span><span><a href="https://github.com/111xbeastx11/FLEAM/releases">Все версии</a> · <a href="https://github.com/111xbeastx11/FLEAM/issues">Сообщить о баге</a></span></footer></div>
 
 <script>
+if(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent))document.querySelector('.pc').style.display='block';
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('on');io.unobserve(e.target)}}),{threshold:.12});
 document.querySelectorAll('.rv').forEach((el,i)=>{el.style.transitionDelay=(i%4)*70+'ms';io.observe(el)});
 fetch('https://api.github.com/repos/111xbeastx11/FLEAM/releases/latest').then(r=>r.ok?r.json():null).then(d=>{
