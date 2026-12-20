@@ -295,7 +295,8 @@ fetch('https://api.github.com/repos/111xbeastx11/FLEAM/releases?per_page=100').t
   if (latest) {
     const a = exe(latest)[0];
     document.getElementById('ver').textContent = 'версия ' + String(latest.tag_name).replace(/^v/, '') + ' · ' + Math.round(a.size / 1048576) + ' МБ';
-    document.querySelectorAll('a[href$="/releases/latest/download/FLEAM-Setup.exe"]').forEach(l => l.href = a.browser_download_url);
+    // постоянная ссылка всегда ведёт на последний релиз; подменяем её, только если файл назван иначе
+    if (a.name !== 'FLEAM-Setup.exe') document.querySelectorAll('a[href$="/releases/latest/download/FLEAM-Setup.exe"]').forEach(l => l.href = a.browser_download_url);
   }
   const total = list.reduce((s, r) => s + exe(r).reduce((q, a) => q + (a.download_count || 0), 0), 0);
   if (!total) return;
