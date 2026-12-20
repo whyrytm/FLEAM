@@ -1250,8 +1250,10 @@ const MIXES_GEN = () => {
   return out;
 };
 const MIXES_YT = () => { const Y = MIX.data.yt; if (!Y) return []; const out = [];
-  (Y.mixes || []).forEach((m, i) => { if (m.tracks && m.tracks.length >= 5) out.push({ k: 'y:m:' + i, lab: 'YT MIX', name: m.title || 'Микс YouTube', d: 'твой микс из YouTube Music', cover: m.cover, get: () => notDisliked(m.tracks).filter(recOkLite) }); });
-  if (Y.recs && Y.recs.length >= 6) out.push({ k: 'y:recs', lab: 'FOR YOU', name: 'Для тебя', d: 'подборка под твой вкус', get: () => notDisliked(Y.recs).filter(recOkLite) });
+  // 3.6.4: без названий и обложек YouTube — свои номера, обложку рисует FLEAM
+  let n = 0;
+  (Y.mixes || []).forEach((m, i) => { if (m.tracks && m.tracks.length >= 5) { n++; out.push({ k: 'y:m:' + i, lab: 'DAY ' + n, name: 'Микс дня ' + n, d: 'подборка под твой вкус', get: () => notDisliked(m.tracks).filter(recOkLite) }); } });
+  if (Y.recs && Y.recs.length >= 6) out.push({ k: 'y:recs', lab: 'WEEKLY', name: 'Недельный микс', d: 'новое под твой вкус', get: () => notDisliked(Y.recs).filter(recOkLite) });
   if (Y.liked && Y.liked.length >= 6) out.push({ k: 'y:liked', lab: 'SUPERMIX', name: 'Супермикс', d: 'твоё любимое вперемешку', get: () => shuffled(notDisliked(Y.liked)).slice(0, 80) });
   return out; };
 Object.defineProperty(window, 'MIXES', { get: () => [...MIXES_TASTE(), ...MIXES_YT(), ...MIXES_GEN(), ...MIXES_BASE], configurable: true });
@@ -1406,7 +1408,7 @@ async function ytCheck(sync) {
 }
 async function ytSyncRun(quiet) {
   if (!PW.ytSync || ytSyncRun.busy) return; ytSyncRun.busy = true;
-  if (!quiet) toast('Обновляю миксы из YouTube…');
+  if (!quiet) toast('Обновляю миксы…');
   try {
     const r = await PW.ytSync();
     if (!r || r.error) { if (!quiet) toast(r && r.error === 'login' ? 'Сначала войди в YouTube' : 'YouTube не ответил', true); return; }
@@ -2143,7 +2145,9 @@ async function jamGuestPoll() {
   JAM.state = st;
   if (!st.track) { if (S.page === 'jam') renderJam(); return; }
   const want = st.pos + (st.playing ? (Date.now() - st.at) / 1000 : 0);
-  if (!S.cur || keyOf(S.cur) !== keyOf(st.track)) {
+  // 3.6.4: трек из Spotify у гостя превращается в найденный YouTube/SoundCloud — это тот же трек, не перезапускаем
+  const same = (a, b) => a && b && (keyOf(a) === keyOf(b) || (a.spId && a.spId === b.id) || (b.spId && b.spId === a.id) || (a.spId && a.spId === b.spId));
+  if (!same(S.cur, st.track)) {
     S.queue = [st.track, ...(st.next || [])]; loadAt(0, st.playing);
     setTimeout(() => S.engine && E[S.engine].seek(want + 1.5), 2500);
   } else {
@@ -2984,7 +2988,7 @@ setTimeout(splashDone, 6000);   // на всякий случай — не де�
     if (E[t.src] && t.src !== 'file') E[t.src].load(t, false);
     renderQueue();
   }
-  if (S.gh && await PW.ghHas()) { ghSync(true); const j = ls.get('pw_jam', null); if (j && j.role === 'guest') jamJoin(j.id); else if (j && j.role === 'host') { Object.assign(JAM, { on: true, role: 'host', id: j.id, since: Date.now() }); JAM.beat = setInterval(() => jamPush(true), 15000); JAM.poll = setInterval(jamHostPoll, 6000); } }
+  if (S.gh && await PW.ghHas()) { ghSync(true); const j = ls.get('pw_jam', null); if (j && j.role === 'guest') jamJoin(j.id); else if (j && j.role === 'host') { Object.assign(JAM, { on: true, role: 'host', id: j.id, since: Date.now(), seen: new Set(), guests: new Map() }); JAM.beat = setInterval(() => jamPush(true), 15000); JAM.poll = setInterval(jamHostPoll, 6000); } }
   else if (S.gh) { S.gh = null; ls.set('pw_gh', null); renderAcc(); }
 })();
 setTimeout(() => { try { renderNow(); } catch {} }, 600);

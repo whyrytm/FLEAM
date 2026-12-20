@@ -184,7 +184,7 @@ body.playing .ft-ctrl .ft-play::before { -webkit-mask-image: url(img/ic/g-pause.
 /* лёгкий режим: без лишних эффектов */
 html.lite .page.on, html.lite .page.on > *, html.lite .card, body.fl-intro.lite * { animation: none !important; }
 html.lite .card::after, html.lite .tr::after { display: none; }
-@media (prefers-reduced-motion: reduce) { .page.on, .page.on > *, .fl-star, .fl-word, body.fl-intro * { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .page.on, .page.on > * { animation: none !important; } }
 
 /* кнопка ▶ на карточках — срезанный квадрат */
 .card .pl, .card [data-playpl], .card .play-b { border-radius: 0 !important; --cut: 10px; background: #fff !important; color: #000 !important; box-shadow: 0 6px 20px rgba(0,0,0,.5), 0 0 18px rgba(var(--tc), .35) !important;
@@ -270,15 +270,15 @@ body.playing .bar .play { filter: drop-shadow(0 0 12px rgba(255,255,255,.45)) dr
 html.lite .fl-star, html.lite .fl-star img, html.lite .fl-word, html.lite .fl-ray, html.lite .fl-ring, html.lite #splash .sp-bar, html.lite #splash .sp-t { animation: none !important; opacity: 1; --sw: 362deg; }
 html.lite .fl-ray, html.lite .fl-ring { display: none; }
 
-/* ===== заставка v2: звезда сама собирается из 4 частей, потом всё стоит на месте ===== */
+/* ===== заставка v2: звезда сама собирается из 3 частей, потом всё стоит на месте ===== */
 .fl-star.fl-asm { animation: none !important; position: relative; width: 136px !important; height: 136px !important; filter: drop-shadow(0 0 14px rgba(255,255,255,.55)); }
 .fl-star.fl-asm::after { animation: flFlash 1s ease-out 1.25s both !important; }
 .fl-star .fl-pc { position: absolute !important; inset: 0; width: 100%; height: 100%; z-index: 2; -webkit-mask: none !important; mask: none !important; filter: none !important;
   animation: flPiece 1.15s cubic-bezier(.16,.9,.22,1) both !important; }
-.fl-star .fl-pc:nth-child(1) { clip-path: polygon(0 0, 50% 0, 50% 50%, 0 50%); --x: -70px; --y: -60px; --r: -70deg; animation-delay: .15s !important; }
-.fl-star .fl-pc:nth-child(2) { clip-path: polygon(50% 0, 100% 0, 100% 50%, 50% 50%); --x: 70px; --y: -60px; --r: 70deg; animation-delay: .25s !important; }
-.fl-star .fl-pc:nth-child(3) { clip-path: polygon(50% 50%, 100% 50%, 100% 100%, 50% 100%); --x: 70px; --y: 60px; --r: -70deg; animation-delay: .35s !important; }
-.fl-star .fl-pc:nth-child(4) { clip-path: polygon(0 50%, 50% 50%, 50% 100%, 0 100%); --x: -70px; --y: 60px; --r: 70deg; animation-delay: .45s !important; }
+/* 3.6.4: звезда собирается из трёх настоящих частей логотипа (вырезаны по контуру, без квадратов) */
+.fl-star .fl-pc:nth-child(1) { transform-origin: 34.6% 23.8%; --x: -82px; --y: -92px; --r: -140deg; animation-delay: .15s !important; }
+.fl-star .fl-pc:nth-child(2) { transform-origin: 73.7% 55.6%; --x: 100px; --y: 18px; --r: 120deg; animation-delay: .27s !important; }
+.fl-star .fl-pc:nth-child(3) { transform-origin: 24.8% 74.3%; --x: -72px; --y: 88px; --r: -110deg; animation-delay: .39s !important; }
 @keyframes flPiece { 0% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(.6); filter: blur(6px); } 60% { opacity: 1; filter: blur(0); } 100% { opacity: 1; transform: none; } }
 .fl-asm .fl-ring { animation: flRing 1s ease-out 1.3s both !important; }
 .fl-word, .fl-word.sweep { animation: flWord2 .9s cubic-bezier(.2,.9,.25,1) 1.45s both !important; -webkit-mask: none !important; }
