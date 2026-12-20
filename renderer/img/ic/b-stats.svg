@@ -1,0 +1,3 @@
+<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 100 100"><defs>
+<linearGradient id="gl" gradientUnits="userSpaceOnUse" x1="20" y1="16" x2="80" y2="84"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff"/></linearGradient>
+</defs><g><path fill="url(#gl)" d="M20 80V58h14v14z"/><path fill="url(#gl)" d="M43 80V40h14v28z"/><path fill="url(#gl)" d="M66 80V22h14v46z"/></g></svg>

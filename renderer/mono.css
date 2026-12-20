@@ -1,0 +1,98 @@
+/* Стиль «Моно»: чёрные панели без стекла, белым светится главное, цвет (--vio/--tc) — тонким краем.
+   Отключается, когда в настройках выбран стиль «Стекло». */
+/* ===================== ФИНАЛ: Моно + фиолетовый край =====================
+   Чёрные панели без стекла, белым светится только главное, фиолетовый — тонким краем.
+   Кнопки круглые и капсулы, плей круглый, обычная линия перемотки, шрифт прежний. */
+/* цвет края и свечения задаёт fx.js: чёрно-белый (по умолчанию), под фон или под трек */
+.mood > span:first-child { display: none !important; }
+.card::after, .tr::after, .main h2::before, .main::before, .nowside::before { display: none !important; }
+body::before { filter: brightness(.4) contrast(1.08) !important; }
+body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(120% 90% at 50% 35%, transparent 25%, rgba(0,0,0,.88) 100%), radial-gradient(60% 40% at 85% 0%, rgba(var(--vio), .2), transparent 70%), radial-gradient(70% 45% at 15% 100%, rgba(var(--vio), .16), transparent 70%); }
+.main, .nowside, .side { background: rgba(6,6,8,.95) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+  border: 1px solid rgba(255,255,255,.09) !important; border-radius: 14px !important; box-shadow: none !important; clip-path: none !important; isolation: isolate; }
+.main::after, .nowside::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit; background: #060608; display: block !important; }
+.nowside::after { background: linear-gradient(180deg, rgba(var(--vio), .14), #060608 45%), #060608; }
+.titlebar { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+.bar { background: rgba(4,4,6,.94) !important; border: 0 !important; box-shadow: 0 -1px 0 rgba(255,255,255,.08) !important; backdrop-filter: none !important; }
+.bar::before { content: ""; position: absolute; left: 10%; right: 10%; top: -1px; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(var(--vio), .9), #fff, rgba(var(--vio), .9), transparent); box-shadow: 0 0 14px rgba(var(--vio), .8), 0 0 30px rgba(var(--vio), .4); }
+html.light .main, html.light .nowside, html.light .side { background: rgba(250,250,252,.95) !important; border-color: rgba(0,0,0,.08) !important; }
+html.light .main::after { background: #f6f6f8; } html.light .nowside::after { background: linear-gradient(180deg, #ece4fb, #f6f6f8 45%); }
+html.light .bar { background: rgba(250,250,252,.95) !important; }
+/* карточки без коробок — как в Spotify */
+.card, .acard, .ns-box, .tracks:not(:empty) { background: transparent !important; border: 0 !important; box-shadow: none !important; clip-path: none !important; }
+.card { padding: 8px !important; border-radius: 10px !important; } .card:hover { background: rgba(255,255,255,.06) !important; transform: none !important; box-shadow: none !important; }
+.card .cv, .card .cv img, .tr img, #bCover, .plc, .plc img, .acard img { border-radius: 6px !important; clip-path: none !important; }
+.ns-cover { border-radius: 10px !important; clip-path: none !important; box-shadow: 0 30px 60px rgba(0,0,0,.8) !important; }
+.acard { background: rgba(255,255,255,.05) !important; border-radius: 8px !important; } .acard:hover { background: rgba(255,255,255,.1) !important; }
+/* кнопки — круглые и капсулы, ничего не вылазит за края */
+.mood, .home-chips button, .lib-chips button, button.chip, .seg button, .accs button, .gc-own, .tb-search, .tb-theme, .btn, .pl-play, .side nav a, .side-pls a { clip-path: none !important; border-radius: 999px !important; }
+.side nav a, .side-pls a { border-radius: 10px !important; }
+.tb-ic, .tb-home, .tb-ava, .ic.pl-ic { clip-path: none !important; border-radius: 50% !important; }
+.mood, .home-chips button, .lib-chips button, .tb-search, .tb-ic, .tb-theme, .tb-ava { background: rgba(255,255,255,.06) !important; border: 1px solid rgba(255,255,255,.12) !important; box-shadow: none !important; }
+.home-chips button.on, .lib-chips button.on, .tb-home { background: #fff !important; color: #000 !important; border-color: #fff !important; box-shadow: 0 0 16px rgba(255,255,255,.35) !important; }
+.tb-home img { filter: invert(1) !important; }
+.mood.now { border-color: rgba(var(--vio), .9) !important; background: rgba(var(--vio), .16) !important; }
+.side nav a.on::before, .side-pls a.on::before { width: 3px; clip-path: none; border-radius: 2px; }
+.card .pl, .card [data-playpl] { clip-path: none !important; border-radius: 50% !important; }
+/* плеер: круглая кнопка, ровные паузы, обычная линия с секундами */
+.bar .play { width: 48px !important; height: 48px !important; border-radius: 50% !important; clip-path: none !important; background: #fff !important; border: 0 !important; box-shadow: none !important; filter: drop-shadow(0 0 12px rgba(255,255,255,.4)) !important; }
+.bar .play::before { inset: 30% !important; left: 33% !important; background: #000 !important; }
+body.playing .bar .play::before { left: 30% !important; }
+body.playing .bar .play { filter: drop-shadow(0 0 12px rgba(255,255,255,.45)) drop-shadow(0 0 24px rgba(var(--tc), .5)) !important; }
+.bar .ic { opacity: .8 !important; filter: none !important; }
+.pbar { height: 3px !important; background: rgba(255,255,255,.14) !important; border-radius: 3px !important; }
+.pbar i { border-radius: 3px !important; background: linear-gradient(90deg, rgba(var(--tc), .9), #fff) !important; box-shadow: 0 0 10px rgba(var(--tc), .8) !important; }
+.pbar i::after { clip-path: none !important; border-radius: 50%; width: 11px; height: 11px; margin-top: -5.5px; right: -5px; }
+.tr { border-radius: 8px !important; } .tr.cur { background: rgba(255,255,255,.05) !important; box-shadow: inset 2px 0 0 #fff !important; border: 0 !important; outline: 0 !important; }
+#bLike.on::before, [data-like].on::before { background: #fff !important; filter: drop-shadow(0 0 6px rgba(var(--tc), .9)) !important; }
+.tb-logo img:not(.tb-word) { filter: drop-shadow(0 0 6px rgba(var(--vio), .7)) !important; }
+/* экран трека и модалки — те же круглые формы */
+.ft-cover, .ft-close, .ft-ctrl .ft-play, .pld-cv { clip-path: none !important; }
+.ft-cover { border-radius: 14px; } .ft-close, .ft-ctrl .ft-play { border-radius: 50%; } .pld-cv { border-radius: 12px; }
+/* без лишних рамок; мягче скругления у обложек и плейлистов */
+.tracks .tr, .tracks .tr.cur, .tracks .tr:hover, .side-pls a, .side-pls a.on, .side-pls a:hover, .side nav a, .side nav a.on { border-color: transparent !important; outline: 0 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.tracks .tr.cur { box-shadow: inset 3px 0 0 #fff !important; }
+.side-pls a.on .plc { box-shadow: 0 0 0 2px #fff, 0 0 14px rgba(var(--vio), .6) !important; }
+.card .cv, .card .cv img, .plc, .plc img, .acard img, .pl-cover, .pl-cover img, .sr-best img { border-radius: 12px !important; }
+.tr img, #bCover { border-radius: 8px !important; }
+.ns-cover { border-radius: 16px !important; }
+.card { border-radius: 14px !important; }
+.tracks .tr.cur { box-shadow: none !important; }
+.tracks .tr.cur::before { content: ""; position: absolute; left: 0; top: 26%; bottom: 26%; width: 3px; border-radius: 2px; background: #fff; box-shadow: 0 0 8px rgba(var(--vio), .9); }
+/* настройки и выбор темы в стиле Моно */
+.snav, .ss, .set section, .tpop, .menu, .modal-c, .toast { background: #0b0b0d !important; background-image: none !important; border: 1px solid rgba(255,255,255,.09) !important; box-shadow: 0 20px 50px rgba(0,0,0,.6) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+.snav, .ss, .set section { box-shadow: none !important; }
+.snav a { border-radius: 10px !important; }
+.snav a.on, .snav a:hover { background: rgba(255,255,255,.07) !important; }
+.snav a.on { box-shadow: inset 2px 0 0 rgb(var(--vio)) !important; }
+.th { background: transparent !important; border: 1px solid rgba(255,255,255,.08) !important; box-shadow: none !important; backdrop-filter: none !important; }
+.th:hover { border-color: rgba(255,255,255,.25) !important; transform: none !important; }
+.th.on { border-color: #fff !important; box-shadow: 0 0 0 1px #fff, 0 0 18px rgba(var(--vio), .35) !important; }
+.th .pv { border-radius: 10px !important; }
+.seg { background: rgba(255,255,255,.05) !important; border: 1px solid rgba(255,255,255,.1) !important; backdrop-filter: none !important; }
+.seg button.on { background: #fff !important; color: #000 !important; box-shadow: none !important; }
+.btn { background: #fff !important; color: #000 !important; border: 0 !important; box-shadow: none !important; }
+.btn.ghost { background: rgba(255,255,255,.07) !important; color: #fff !important; border: 1px solid rgba(255,255,255,.14) !important; }
+/* в стиле Моно настройки стекла ни на что не влияют — прячем их */
+.ss label:has(+ .sl #sGa), .ss .sl:has(#sGa), .ss label:has(+ .sl #sBlur), .ss .sl:has(#sBlur), .ss label:has(+ .sl #sBlur) + .sl + small, #glassOpts, .sw#sGlass, .sw#sGlass + small, label:has(+ .accs#sAcc), .accs#sAcc { display: none !important; }
+/* старые серые стеклянные плашки → в стиль Моно: радио, статистика, итоги, аккаунты, поиск */
+.rd-grid .rd-card, .rd-card, .st-grid .st, .st, .top-art > div, .wr-card, .sr-top .sr-best, .sr-best, .accts .acard, .hw, .empty, .hero, .st-grid > div { background: rgba(255,255,255,.04) !important; background-image: none !important; border: 1px solid rgba(255,255,255,.08) !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+.rd-grid .rd-card:hover, .sr-top .sr-best:hover, .accts .acard:hover { background: rgba(255,255,255,.08) !important; }
+.top-art > div { border-radius: 10px !important; }
+.rd-card.on, .rd-card.cur { border-color: #fff !important; }
+/* светлые темы в стиле Моно: тёмные иконки и текст, чтобы ничего не сливалось */
+html.light .bar .ic, html.light .tb-ic img, html.light .side img[src*="img/ic/"], html.light .tb-logo img { filter: invert(1) !important; }
+html.light .bar .play { background: #111 !important; filter: none !important; } html.light .bar .play::before { background: #fff !important; }
+html.light .tracks .tr.cur b, html.light .tracks .tr.cur .tt, html.light .tracks .tr.cur * { color: #111 !important; text-shadow: none !important; }
+html.light .tracks .tr.cur { background: rgba(0,0,0,.05) !important; }
+html.light .tracks .tr.cur::before { background: #111; box-shadow: none; }
+html.light #bLike.on::before, html.light [data-like].on::before { background: #111 !important; filter: none !important; }
+html.light [data-like]:not(.on), html.light #bLike:not(.on), html.light #bDis { filter: invert(1) !important; }
+html.light .mood, html.light .home-chips button, html.light .lib-chips button, html.light .tb-search, html.light .tb-ic, html.light .tb-theme, html.light .tb-ava { background: rgba(255,255,255,.72) !important; border-color: rgba(0,0,0,.14) !important; color: #111 !important; }
+html.light .home-chips button.on, html.light .tb-home { background: #111 !important; color: #fff !important; border-color: #111 !important; box-shadow: none !important; }
+html.light .tb-home img { filter: none !important; }
+html.light .card:hover { background: rgba(0,0,0,.05) !important; }
+html.light body::after { background: none; }
+html.light .bar::before { background: linear-gradient(90deg, transparent, rgba(0,0,0,.25), transparent); box-shadow: none; }

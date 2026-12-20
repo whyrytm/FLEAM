@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FLEAM</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Unbounded:wght@500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="fleam.css">
+  <link rel="stylesheet" href="mono.css" id="monoCss">
+</head>
+<body>
+<div id="splash"><div class="sp-in"><div class="fl-splash"><div class="fl-star fl-asm"><img class="fl-pc" src="img/fleam/mark.png" alt=""><img class="fl-pc" src="img/fleam/mark.png" alt=""><img class="fl-pc" src="img/fleam/mark.png" alt=""><img class="fl-pc" src="img/fleam/mark.png" alt=""><b class="fl-ring"></b></div><img class="fl-word" src="img/logo.png" alt="FLEAM"></div><div class="sp-bar"><i id="spBar"></i></div><div class="sp-t" id="spT">загрузка</div></div></div>
+<div class="titlebar"><button class="m-menu" id="mMenu" aria-label="Меню"><img src="img/ic/g-list.svg" alt=""></button><div class="tb-logo"><img src="img/fleam/mark.png" alt=""><img class="tb-word" src="img/logo.png" alt="FLEAM"></div>
+  <div class="tb-nav"><button class="tb-ic" id="tbMore" title="Меню"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button><button class="tb-ic" id="tbBack" title="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="tb-ic" id="tbFwd" title="Вперёд"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+  <div class="tb-center"><button class="tb-home" id="tbHome" title="Главная"><img src="img/ic/g-home.svg" alt=""></button><label class="tb-search"><img src="img/ic/g-search.svg" alt=""><input id="tbQ" placeholder="Что хочешь включить?" autocomplete="off" spellcheck="false"><button type="button" id="tbBrowse" title="Обзор"><img src="img/ic/g-playlist.svg" alt=""></button></label></div>
+  <div class="tb-right" id="tbRight"><button class="tb-ic" id="tbJam" title="Джем"><img src="img/ic/g-users.svg" alt=""></button><button class="tb-ava" id="tbAva" title="Аккаунт"><img src="img/ic/b-user.svg" alt=""></button></div></div>
+<svg width="0" height="0" style="position:absolute"><symbol id="logo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6 12v0M8.5 9v6M11 6.5v11M13.5 8.5v7M16 10v4M18 11.5v1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol></svg>
+
+<aside class="side">
+  <nav>
+    <a data-go="home" class="on"><img class="ni" src="img/ic/b-home.svg" alt="">Главная</a>
+    <a data-go="search"><img class="ni" src="img/ic/b-search.svg" alt="">Поиск</a>
+    <a data-go="likes"><img class="ni" src="img/ic/b-heart.svg" alt="">Любимое</a>
+    <a data-go="history"><img class="ni" src="img/ic/b-clock.svg" alt="">История</a>
+    <a data-go="stats"><img class="ni" src="img/ic/b-stats.svg" alt="">Моя статистика</a>
+    <a data-go="lib"><img class="ni" src="img/ic/b-playlist.svg" alt="">Медиатека</a>
+    <a data-go="jam"><img class="ni" src="img/ic/b-users.svg" alt="">Джем</a>
+    <a data-go="accts"><img class="ni" src="img/ic/b-link.svg" alt="">Аккаунты</a>
+  </nav>
+  <div class="side-h lib-h"><button class="lib-title" id="libToggle" title="Свернуть / развернуть медиатеку"><img class="ni sm" src="img/ic/g-playlist.svg" alt=""><span>Моя медиатека</span></button><button id="newPl" title="Создать плейлист"><img class="ni sm" src="img/ic/b-plus.svg" alt=""></button></div>
+  <div class="lib-chips" id="libChips"></div>
+  <div class="side-pls" id="sidePls"></div>
+  <div class="dock-slot" id="dockSlot"></div>
+  <div class="acc" id="acc"></div>
+</aside>
+<div class="dock" id="dock"><div class="dock-h" id="dockH"><span>Сейчас играет</span><i class="dock-btns"><button id="dockFloat" title="Открепить — тащи за шапку куда угодно"><img src="img/ic/g-float.svg" alt=""></button><button id="dockOpen" title="Открыть большим"><img src="img/ic/g-expand.svg" alt=""></button></i></div><div id="scBox"></div><div class="dock-rs" id="dockRs" title="Потяни, чтобы изменить размер"></div></div>
+<div class="np" id="np"><div class="np-info" id="npInfo"></div></div>
+
+<main class="main" id="main">
+  <section class="page on" data-page="home"></section>
+  <section class="page" data-page="search">
+    <div class="srch">
+      <form id="srchForm" autocomplete="off"><input id="srchQ" placeholder="Трек, артист или ссылка SoundCloud / Spotify…"><button type="button" class="btn ibtn" id="scFind"><img src="img/ic/g-search.svg" alt="">Найти</button></form>
+      <div class="srch-hint" id="srchHint"></div>
+    </div>
+    <div class="tracks" id="srchRes"></div>
+  </section>
+  <section class="page" data-page="likes"></section>
+  <section class="page" data-page="history"></section>
+  <section class="page" data-page="stats"></section>
+  <section class="page" data-page="playlist"></section>
+  <section class="page" data-page="scpl"></section>
+  <section class="page" data-page="radio"></section>
+  <section class="page" data-page="wrapped"></section>
+  <section class="page" data-page="profile"></section>
+  <section class="page" data-page="accts"></section>
+  <section class="page" data-page="lib"></section>
+  <section class="page" data-page="jam"></section>
+  <section class="page" data-page="settings"></section>
+</main>
+
+<aside class="nowside" id="nowSide"></aside>
+<aside class="queue" id="queue"><div class="q-h">Очередь <button id="qClose">✕</button></div><div id="qList"></div></aside>
+
+
+<footer class="bar">
+  <div class="bar-l"><img id="bCover" src="img/cover.svg" alt=""><div><b id="bTitle">Ничего не играет</b><small><span id="bArtist">выбери трек</span> <a id="bSrc" class="b-src" hidden title="Открыть на SoundCloud">SoundCloud ↗</a></small></div><button class="ic" id="bLike" title="В любимое">♡</button><button class="ic" id="bDis" title="Не нравится — больше не попадётся"></button></div>
+  <div class="bar-c">
+    <div class="ctrl"><button class="ic" id="bShuf" title="Перемешать">⤨</button><button class="ic" id="bPrev" title="Назад">⏮</button><button class="play" id="bPlay" title="Играть (пробел)">▶</button><button class="ic" id="bNext" title="Дальше">⏭</button><button class="ic" id="bRep" title="Повтор">⟳</button></div>
+    <div class="prog"><span id="tCur">0:00</span><div class="pbar" id="pbar"><i id="pfill"></i></div><span id="tDur">0:00</span></div>
+  </div>
+  <div class="bar-r"><button class="ic" id="bNow" title="Панель «Сейчас играет»"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M14 4v16"/></svg></button><button class="ic" id="bMini" title="Мини-плеер поверх всех окон"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><rect x="11" y="11" width="8" height="6" rx="1.5"/></svg></button><button class="ic" id="bSleep" title="Таймер сна">☾</button><button class="ic" id="bQueue" title="Очередь">☰</button><span class="vol-i"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></span><input type="range" id="vol" min="0" max="1" step="0.01"><button class="ic" id="bFull" title="Во весь экран"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
+</footer>
+
+<div class="menu" id="menu"></div>
+<div class="toast" id="toast"></div>
+<div class="modal" id="modal"><div class="modal-c" id="modalC"></div></div>
+<audio id="audio" preload="none"></audio>
+<nav class="tabbar" id="tabbar">
+  <button data-tab="home"><img src="img/ic/g-home.svg" alt=""><span>Главная</span></button>
+  <button data-tab="search"><img src="img/ic/g-search.svg" alt=""><span>Поиск</span></button>
+  <button data-tab="lib"><img src="img/ic/g-playlist.svg" alt=""><span>Медиатека</span></button>
+  <button data-tab="likes"><img src="img/ic/g-heart.svg" alt=""><span>Любимое</span></button>
+  <button data-tab="more"><img src="img/ic/g-list.svg" alt=""><span>Ещё</span></button>
+</nav>
+<script src="android-shim.js"></script>
+<script src="bg.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+<script src="fx.js"></script>
+</body>
+</html>

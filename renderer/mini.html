@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><title>FLEAM — мини-плеер</title>
+<link rel="stylesheet" href="mini.css"></head>
+<body>
+<!-- режим «Сцена» (окно на весь экран): обои, часы, крупный текст песни; виджет — в левом нижнем углу -->
+<div id="scn" class="scn" hidden>
+  <div class="sc-bg" id="scBg"><img id="scWall" alt=""></div>
+  <div class="sc-tint"></div><div class="sc-vig"></div>
+  <div class="sc-now"><div class="k">сейчас играет</div><div class="h" id="scNow">FLEAM</div></div>
+  <div class="sc-clk"><span id="scTime">00:00</span><small id="scDate"></small></div>
+  <div class="sc-lyr" id="scLyr"></div>
+  <div class="sc-esc"><b>Esc</b>или клик по фону — выйти из сцены</div>
+  <button class="sc-x" data-c="close" title="Выйти из сцены"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</div>
+<div class="w" id="w">
+  <canvas class="aur" id="aur"></canvas>
+  <!-- компактный плеер (полоска / карточка / большой / вертикальный) -->
+  <div class="pl" id="pl">
+    <div class="led"><canvas id="led"></canvas></div>
+    <div class="art"><img class="cv" id="cv" src="img/cover.svg" alt=""><div class="rec"><img class="lab" id="lab" src="img/cover.svg" alt=""><i></i></div></div>
+    <div class="meta"><b class="t" id="t">FLEAM</b><small class="a" id="a">ничего не играет</small></div>
+    <div class="prog"><span class="tm" id="tm">0:00</span><div class="pr" id="pr"><i id="pri"></i></div><span class="td" id="td">0:00</span></div>
+    <div class="ctl">
+      <button data-c="like" class="lk" id="lk" title="В любимое"><svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.3-9.1C1.4 8 3.6 4.5 7 4.5c2 0 3.6 1.1 5 2.9 1.4-1.8 3-2.9 5-2.9 3.4 0 5.6 3.5 4.3 6.9-1.8 4.5-9.3 9.1-9.3 9.1z"/></svg></button>
+      <button data-c="prev" title="Предыдущий"><img src="img/ic/g-prev.svg" alt=""></button>
+      <button data-c="toggle" class="pp" title="Пауза / играть"><img class="ppi" src="img/ic/g-play.svg" alt=""></button>
+      <button data-c="next" title="Следующий"><img src="img/ic/g-next.svg" alt=""></button>
+    </div>
+    <label class="vl" title="Громкость"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/></svg><input type="range" class="vol" min="0" max="1" step="0.01" value="0.6"></label>
+    <canvas class="viz" id="viz"></canvas>
+  </div>
+  <!-- панель: очередь, поиск, текст, вид -->
+  <div class="pn" id="pn">
+    <div class="pn-h"><img class="cv" id="pcv" src="img/cover.svg" alt=""><div class="meta"><b class="t" id="pt">FLEAM</b><small class="a" id="pa"></small></div><button class="pn-x" data-c="panel" title="Свернуть">✕</button></div>
+    <div class="prog"><span class="tm" id="ptm">0:00</span><div class="pr seek" id="ppr"><i id="ppri"></i></div><span class="td" id="ptd">0:00</span></div>
+    <div class="ctl big"><button data-c="shuffle" id="shuf" title="Перемешать"><img src="img/ic/g-shuffle.svg" alt=""></button><button data-c="prev"><img src="img/ic/g-prev.svg" alt=""></button>
+      <button data-c="toggle" class="pp"><img class="ppi" src="img/ic/g-play.svg" alt=""></button><button data-c="next"><img src="img/ic/g-next.svg" alt=""></button>
+      <button data-c="like" class="lk"><svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.3-9.1C1.4 8 3.6 4.5 7 4.5c2 0 3.6 1.1 5 2.9 1.4-1.8 3-2.9 5-2.9 3.4 0 5.6 3.5 4.3 6.9-1.8 4.5-9.3 9.1-9.3 9.1z"/></svg></button></div>
+    <div class="tabs" id="tabs"><button data-tab="q" class="on">Очередь</button><button data-tab="s">Поиск</button><button data-tab="l">Текст</button><button data-tab="v">Вид</button></div>
+    <div class="tb" id="tb-q"><div class="list" id="ql"></div></div>
+    <div class="tb" id="tb-s" hidden><input id="sq" placeholder="Что включить?" autocomplete="off" spellcheck="false"><div class="list" id="sl"><div class="emp">Найди трек — он сразу заиграет. ＋ — поставить следующим.</div></div></div>
+    <div class="tb" id="tb-l" hidden><div class="lyr" id="ly"></div></div>
+    <div class="tb" id="tb-v" hidden><div class="cust" id="cust"></div></div>
+    <div class="pn-f"><label class="vl wide" title="Громкость"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/></svg><input type="range" class="vol" min="0" max="1" step="0.01" value="0.6"></label><button class="btn" data-c="open">Открыть FLEAM ⤢</button></div>
+  </div>
+  <div class="side"><button data-c="style" title="Следующий стиль"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17" /><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button><button data-c="panel" title="Раскрыть панель"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 10h16"/></svg></button><button data-c="open" title="Открыть FLEAM"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4l-8 8"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg></button><button data-c="close" title="Закрыть"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <button class="hook" id="hook" data-c="panel" title="Открыть панель"><svg viewBox="0 0 24 12"><path d="M6 8l6-4 6 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <div class="grip" id="grip" title="Потяни, чтобы изменить размер"></div>
+  <div class="hint" id="hint"></div>
+</div>
+<div class="ghost" id="ghost"></div>
+<script src="mini.js"></script>
+</body></html>
