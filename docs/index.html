@@ -16,44 +16,59 @@
 @font-face{font-family:Unbounded;font-weight:200 900;font-display:swap;src:url(fonts/unbounded-latin-wght-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+FEFF}
 @font-face{font-family:Manrope;font-weight:200 800;font-display:swap;src:url(fonts/manrope-cyrillic-wght-normal.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
 @font-face{font-family:Manrope;font-weight:200 800;font-display:swap;src:url(fonts/manrope-latin-wght-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+FEFF}
-:root{--bg:#060607;--fg:#f4f4f2;--mut:#8d8d93;--line:rgba(255,255,255,.08);--card:rgba(255,255,255,.035);--acc:#bad65c;--acc2:#e3f59a}
+:root{--bg:#060607;--fg:#f4f4f2;--mut:#8d8d93;--line:rgba(255,255,255,.08);--card:rgba(255,255,255,.035);--acc:#bad65c;--acc2:#e3f59a;--ease:cubic-bezier(.2,.8,.2,1)}
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
 body{background:var(--bg);color:var(--fg);font:16px/1.55 Manrope,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
 a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 h1,h2,h3,.u{font-family:Unbounded,Manrope,sans-serif;letter-spacing:-.02em;line-height:1.05}
-.wrap{max-width:1120px;margin:0 auto;padding:0 22px}
-.glow{position:fixed;inset:-20vh -20vw auto;height:90vh;pointer-events:none;z-index:-1;
-  background:radial-gradient(40% 50% at 70% 30%,rgba(186,214,92,.16),transparent 70%),radial-gradient(35% 45% at 15% 10%,rgba(120,140,255,.08),transparent 70%)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 22px}
+.glow{position:absolute;left:50%;top:-10vh;width:1400px;height:900px;margin-left:-700px;pointer-events:none;z-index:-1;
+  background:radial-gradient(40% 45% at 50% 55%,rgba(186,214,92,.16),transparent 70%),radial-gradient(30% 35% at 15% 20%,rgba(120,140,255,.07),transparent 70%)}
 nav{display:flex;align-items:center;justify-content:space-between;padding:22px 0}
 .brand{display:flex;align-items:center;gap:10px;font-family:Unbounded;font-weight:700;font-size:18px;letter-spacing:.02em}
 .brand img{width:30px;height:30px}
-.nl{display:flex;gap:22px;font-size:14px;color:var(--mut)}
+.nl{display:flex;gap:22px;font-size:14px;color:var(--mut);align-items:center}
 .nl a:hover{color:var(--fg)}
-.hero{display:grid;grid-template-columns:1.15fr .85fr;gap:56px;align-items:center;padding:56px 0 90px}
+.nl .mini{padding:9px 16px;border-radius:999px;background:var(--acc);color:#0b0c06;font-weight:700}
+.nl .mini:hover{background:var(--acc2);color:#0b0c06}
+.hero{text-align:center;padding:50px 0 0}
 .tag{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin-bottom:22px}
-.tag:before{content:"";width:26px;height:1px;background:var(--acc)}
-h1{font-size:clamp(40px,6.4vw,78px);font-weight:800}
+.tag:before,.tag:after{content:"";width:26px;height:1px;background:var(--acc)}
+h1{font-size:clamp(40px,6.6vw,84px);font-weight:800}
 h1 em{font-style:normal;color:var(--acc)}
-.lead{margin-top:24px;font-size:18px;color:#c4c4c8;max-width:520px}
-.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:34px}
-.btn{display:inline-flex;align-items:center;gap:12px;padding:17px 26px;border-radius:999px;font-weight:700;font-size:16px;transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s,background .25s}
+.lead{margin:24px auto 0;font-size:18px;color:#c4c4c8;max-width:620px}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:34px;justify-content:center}
+.btn{display:inline-flex;align-items:center;gap:12px;padding:17px 26px;border-radius:999px;font-weight:700;font-size:16px;transition:transform .25s var(--ease),box-shadow .25s,background .25s}
 .btn.main{background:var(--acc);color:#0b0c06;box-shadow:0 10px 40px -8px rgba(186,214,92,.55)}
 .btn.main:hover{transform:translateY(-2px);box-shadow:0 16px 50px -8px rgba(186,214,92,.75);background:var(--acc2)}
 .btn.ghost{border:1px solid var(--line);background:var(--card)}
 .btn.ghost:hover{background:rgba(255,255,255,.07)}
 .btn svg{width:20px;height:20px}
 .meta{margin-top:16px;font-size:13px;color:var(--mut)}
-.pc{display:none;margin-top:14px;padding:12px 16px;border-radius:14px;border:1px solid rgba(186,214,92,.3);background:rgba(186,214,92,.07);font-size:14px;color:#dfe8c0}
-.phone{justify-self:center;position:relative;width:min(330px,78vw);aspect-ratio:9/16;border-radius:38px;padding:9px;background:linear-gradient(160deg,#2a2a2e,#0d0d0f);box-shadow:0 40px 120px -30px rgba(186,214,92,.35),0 0 0 1px rgba(255,255,255,.07) inset;animation:fl 7s ease-in-out infinite}
-.phone video{width:100%;height:100%;border-radius:30px;object-fit:cover;display:block;background:#000}
-@keyframes fl{50%{transform:translateY(-12px) rotate(.6deg)}}
-.src{display:flex;flex-wrap:wrap;gap:10px;margin-top:30px}
+.pc{display:none;margin:14px auto 0;max-width:460px;padding:12px 16px;border-radius:14px;border:1px solid rgba(186,214,92,.3);background:rgba(186,214,92,.07);font-size:14px;color:#dfe8c0}
+.src{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px;justify-content:center}
 .src span{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);font-size:13px;font-weight:600;background:var(--card)}
 .src i{width:8px;height:8px;border-radius:50%}
-section{padding:80px 0;border-top:1px solid var(--line)}
+
+/* окно программы */
+.win{position:relative;margin:60px auto 0;max-width:1120px;border-radius:16px;overflow:hidden;background:#0b0b0d;
+  box-shadow:0 0 0 1px rgba(255,255,255,.09),0 50px 140px -40px rgba(186,214,92,.4),0 30px 80px -20px rgba(0,0,0,.8);
+  transform:perspective(1600px) rotateX(9deg) scale(.96);transform-origin:50% 0;transition:transform 1.2s var(--ease)}
+.win.flat{transform:none}
+.win .stage{position:relative;aspect-ratio:16/10;background:#000}
+.win video,.win .stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top center;opacity:0;transition:opacity .6s var(--ease)}
+.win .on{opacity:1}
+.tabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:22px}
+.tabs button{padding:10px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:600;color:var(--mut);transition:color .25s,border-color .25s,background .25s}
+.tabs button:hover{color:var(--fg)}
+.tabs button.act{color:#0b0c06;background:var(--acc);border-color:var(--acc)}
+.cap{text-align:center;color:var(--mut);font-size:15px;margin-top:16px;min-height:24px}
+
+section{padding:90px 0;border-top:1px solid var(--line)}
 h2{font-size:clamp(28px,4vw,46px);font-weight:800;margin-bottom:14px}
-.sub{color:var(--mut);max-width:560px;margin-bottom:40px}
+.sub{color:var(--mut);max-width:580px;margin-bottom:40px}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
 .f{padding:24px;border-radius:22px;border:1px solid var(--line);background:var(--card);transition:border-color .3s,transform .3s}
 .f:hover{border-color:rgba(186,214,92,.35);transform:translateY(-3px)}
@@ -61,64 +76,92 @@ h2{font-size:clamp(28px,4vw,46px);font-weight:800;margin-bottom:14px}
 .f p{font-size:14px;color:var(--mut)}
 .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(186,214,92,.12);color:var(--acc)}
 .ic svg{width:21px;height:21px}
-.shots{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:12px;scrollbar-width:thin}
-.shots img{flex:0 0 auto;width:250px;aspect-ratio:9/16;object-fit:cover;border-radius:22px;border:1px solid var(--line);scroll-snap-align:start}
+
+/* галерея скринов */
+.gal{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+.gal.three{grid-template-columns:repeat(3,1fr)}
+.shot{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#0b0b0d;cursor:zoom-in;transition:transform .4s var(--ease),border-color .3s,box-shadow .4s}
+.shot:hover{transform:translateY(-4px);border-color:rgba(186,214,92,.35);box-shadow:0 24px 60px -20px rgba(186,214,92,.25)}
+.shot img{display:block;width:100%;aspect-ratio:16/9.6;object-fit:cover;object-position:top left}
+.shot figcaption{padding:14px 18px 16px}
+.shot figcaption b{display:block;font-family:Unbounded;font-size:14px;font-weight:600}
+.shot figcaption span{font-size:13px;color:var(--mut)}
+
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;counter-reset:s}
 .st{padding:26px;border-radius:22px;border:1px solid var(--line);background:var(--card);counter-increment:s}
 .st:before{content:counter(s);font-family:Unbounded;font-weight:800;font-size:34px;color:var(--acc);display:block;margin-bottom:10px}
 .st p{color:var(--mut);font-size:14px;margin-top:6px}
 .end{text-align:center;padding:100px 0 110px}
 .end img{width:96px;margin-bottom:26px;filter:drop-shadow(0 0 40px rgba(255,255,255,.25))}
-.end .cta{justify-content:center}
 footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--mut);font-size:13px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
-.rv{opacity:0;transform:translateY(24px);transition:opacity .8s cubic-bezier(.2,.8,.2,1),transform .8s cubic-bezier(.2,.8,.2,1)}
+
+/* просмотр скрина */
+#lb{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.88);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:4vw;opacity:0;pointer-events:none;transition:opacity .3s}
+#lb.on{opacity:1;pointer-events:auto}
+#lb img{max-width:100%;max-height:88vh;border-radius:12px;box-shadow:0 30px 100px rgba(0,0,0,.7);transform:scale(.94);transition:transform .4s var(--ease)}
+#lb.on img{transform:none}
+#lb p{position:absolute;bottom:22px;left:0;right:0;text-align:center;color:#ccc;font-size:14px}
+
+.rv{opacity:0;transform:translateY(28px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
 .rv.on{opacity:1;transform:none}
 @media (max-width:900px){
-  .hero{grid-template-columns:1fr;gap:44px;padding:26px 0 70px;text-align:left}
   .grid{grid-template-columns:1fr 1fr}
+  .gal.three{grid-template-columns:1fr 1fr}
   .steps{grid-template-columns:1fr}
-  .nl{display:none}
+  .nl a:not(.mini){display:none}
+  .win{margin-top:40px;border-radius:10px;transform:none}
+  .tabs{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding-bottom:6px;scrollbar-width:none}
+  .tabs button{flex:0 0 auto}
 }
-@media (max-width:520px){.grid{gap:10px}.f{padding:16px;border-radius:18px}.f b{font-size:13px;margin:10px 0 4px}.f p{font-size:12.5px}.ic{width:34px;height:34px}.btn{width:100%;justify-content:center}.shots img{width:200px}}
-@media (prefers-reduced-motion:reduce){.phone{animation:none}.rv{opacity:1;transform:none;transition:none}}
+@media (max-width:560px){
+  .gal,.gal.three{grid-template-columns:1fr}
+  .grid{gap:10px}.f{padding:16px;border-radius:18px}.f b{font-size:13px;margin:10px 0 4px}.f p{font-size:12.5px}.ic{width:34px;height:34px}
+  .btn{width:100%;justify-content:center}
+}
+@media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}.win{transform:none}}
 </style>
 </head>
 <body>
-<div class="glow"></div>
+<div style="position:relative">
+<div style="position:absolute;inset:0;overflow:hidden;z-index:-1;pointer-events:none"><div class="glow"></div></div>
 <div class="wrap">
   <nav>
     <a class="brand" href="#"><img src="img/star.png" alt="">FLEAM</a>
-    <div class="nl"><a href="#features">Возможности</a><a href="#screens">Скрины</a><a href="#install">Установка</a><a href="https://github.com/111xbeastx11/FLEAM">GitHub</a></div>
+    <div class="nl"><a href="#look">Как выглядит</a><a href="#custom">Настройки</a><a href="#install">Установка</a><a href="https://github.com/111xbeastx11/FLEAM">GitHub</a><a class="mini" href="https://github.com/111xbeastx11/FLEAM/releases/latest/download/FLEAM-Setup.exe">Скачать</a></div>
   </nav>
 
   <header class="hero">
-    <div>
-      <div class="tag">Плеер для Windows</div>
-      <h1>Вся музыка <em>в одном</em> месте</h1>
-      <p class="lead">YouTube Music, SoundCloud и Spotify в одном плеере. Без рекламы, с живыми темами, виджетом на рабочий стол и миксами под тебя.</p>
-      <div class="cta">
-        <a class="btn main dl" href="https://github.com/111xbeastx11/FLEAM/releases/latest/download/FLEAM-Setup.exe">
-          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5 10.5 4.4v7.1H3zm0 13 7.5 1.1v-7H3zM11.5 4.3 21 3v8.5h-9.5zm0 15.4L21 21v-8.4h-9.5z"/></svg>
-          Скачать для Windows
-        </a>
-        <a class="btn ghost" href="https://github.com/111xbeastx11/FLEAM">
-          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0C17.3 4.7 18.3 5 18.3 5c.6 1.7.2 2.9.1 3.2.8.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.2c0 .3.2.7.8.6A11.5 11.5 0 0 0 12 .5z"/></svg>
-          Исходный код
-        </a>
-      </div>
-      <p class="meta">Бесплатно · Windows 10 и 11 · <span id="ver">версия 3.6.2</span></p>
-      <p class="pc">📱 Ты с телефона? FLEAM работает на Windows. Открой эту ссылку на компьютере, чтобы скачать.</p>
-      <div class="src">
-        <span><i style="background:#ff2a2a"></i>YouTube Music</span>
-        <span><i style="background:#ff6a14"></i>SoundCloud</span>
-        <span><i style="background:#1ed760"></i>Spotify</span>
-      </div>
+    <div class="tag">Музыкальный плеер для Windows</div>
+    <h1>Вся музыка<br><em>в одном</em> месте</h1>
+    <p class="lead">YouTube Music, SoundCloud и Spotify в одном плеере. Без рекламы, с живыми темами, виджетом на рабочий стол и миксами под тебя.</p>
+    <div class="cta">
+      <a class="btn main" href="https://github.com/111xbeastx11/FLEAM/releases/latest/download/FLEAM-Setup.exe">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5 10.5 4.4v7.1H3zm0 13 7.5 1.1v-7H3zM11.5 4.3 21 3v8.5h-9.5zm0 15.4L21 21v-8.4h-9.5z"/></svg>
+        Скачать для Windows
+      </a>
+      <a class="btn ghost" href="https://github.com/111xbeastx11/FLEAM">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0C17.3 4.7 18.3 5 18.3 5c.6 1.7.2 2.9.1 3.2.8.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.2c0 .3.2.7.8.6A11.5 11.5 0 0 0 12 .5z"/></svg>
+        Исходный код
+      </a>
     </div>
-    <div class="phone"><video src="promo.mp4" poster="img/poster.jpg" autoplay muted loop playsinline preload="metadata"></video></div>
+    <p class="meta">Бесплатно · Windows 10 и 11 · <span id="ver">версия 3.6.2</span></p>
+    <p class="pc">📱 Ты с телефона? FLEAM работает на Windows. Открой эту ссылку на компьютере, чтобы скачать.</p>
+    <div class="src">
+      <span><i style="background:#ff2a2a"></i>YouTube Music</span>
+      <span><i style="background:#ff6a14"></i>SoundCloud</span>
+      <span><i style="background:#1ed760"></i>Spotify</span>
+    </div>
   </header>
+
+  <div id="look">
+    <div class="win" id="win"><div class="stage" id="stage"></div></div>
+    <div class="tabs" id="tabs"></div>
+    <p class="cap" id="cap"></p>
+  </div>
+</div>
 </div>
 
-<section id="features">
+<section id="features" style="margin-top:90px">
   <div class="wrap">
     <h2 class="rv">Что умеет</h2>
     <p class="sub rv">Всё, что нужно, чтобы просто включить и слушать.</p>
@@ -127,7 +170,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--mut);fon
       <div class="f rv"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h12M12 6l6 6-6 6"/></svg></div><b>Перенос библиотеки</b><p>Лайки, плейлисты и альбомы из Spotify и YouTube Music.</p></div>
       <div class="f rv"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h4l10 12h4M3 18h4l3-3.6M14 9.6 17 6h4"/></svg></div><b>Миксы под тебя</b><p>Собираются из того, что ты слушаешь. Без повторов ремиксов и speed up.</p></div>
       <div class="f rv"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18"/></svg></div><b>30+ живых тем</b><p>Анимированные фоны и несколько стилей интерфейса.</p></div>
-      <div class="f rv"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M14 9h4v5h-4z"/></svg></div><b>Виджет</b><p>Мини-плеер прямо на рабочем столе.</p></div>
+      <div class="f rv"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M14 9h4v5h-4z"/></svg></div><b>Виджет</b><p>Мини-плеер прямо на рабочем столе, несколько стилей.</p></div>
       <div class="f rv"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h13"/></svg></div><b>Текст и скорость</b><p>Текст песни, slowed + reverb и speed up в один клик.</p></div>
       <div class="f rv"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 20V10M12 20V4M19 20v-7"/></svg></div><b>Статистика</b><p>Часы прослушивания, серии дней, значки и любимые артисты.</p></div>
       <div class="f rv"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.5c3 0 6 1.8 6 5.5"/></svg></div><b>Джем</b><p>Слушайте вместе с друзьями по коду, в одной очереди.</p></div>
@@ -135,12 +178,27 @@ footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--mut);fon
   </div>
 </section>
 
-<section id="screens">
+<section id="custom">
   <div class="wrap">
-    <h2 class="rv">Как выглядит</h2>
-    <p class="sub rv">Листай вбок.</p>
-    <div class="shots rv">
-      <img src="img/s0.jpg" alt="Поиск" loading="lazy"><img src="img/s1.jpg" alt="Экран трека" loading="lazy"><img src="img/s2.jpg" alt="Темы" loading="lazy"><img src="img/s3.jpg" alt="Виджет" loading="lazy"><img src="img/s6.jpg" alt="Миксы" loading="lazy"><img src="img/s4.jpg" alt="Статистика" loading="lazy"><img src="img/s5.jpg" alt="Джем" loading="lazy">
+    <h2 class="rv">Настрой под себя</h2>
+    <p class="sub rv">Темы, стиль интерфейса, вид мини-плеера и что показывать на экране. Нажми на скрин, чтобы открыть крупно.</p>
+    <div class="gal">
+      <figure class="shot rv"><img src="shots/settings.jpg" alt="" loading="lazy"><figcaption><b>Оформление</b><span>30+ живых тем, свои фоны</span></figcaption></figure>
+      <figure class="shot rv"><img src="shots/styles.jpg" alt="" loading="lazy"><figcaption><b>Стиль интерфейса</b><span>Вид, цвет подсветки, размер и анимации</span></figcaption></figure>
+      <figure class="shot rv"><img src="shots/mini.jpg" alt="" loading="lazy"><figcaption><b>Мини-плеер</b><span>Несколько стилей виджета для рабочего стола</span></figcaption></figure>
+      <figure class="shot rv"><img src="shots/show.jpg" alt="" loading="lazy"><figcaption><b>Что показывать</b><span>Включай и выключай любые блоки</span></figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="profile">
+  <div class="wrap">
+    <h2 class="rv">Твоя статистика</h2>
+    <p class="sub rv">Профиль со временем прослушивания, сериями, значками и любимыми артистами. А в джеме можно слушать вместе с друзьями.</p>
+    <div class="gal three">
+      <figure class="shot rv"><img src="shots/profile.jpg" alt="" loading="lazy"><figcaption><b>Профиль</b><span>Часы, треки, артисты, лайки</span></figcaption></figure>
+      <figure class="shot rv"><img src="shots/artists.jpg" alt="" loading="lazy"><figcaption><b>Значки и артисты</b><span>Награды за прослушивание</span></figcaption></figure>
+      <figure class="shot rv"><img src="shots/jam.jpg" alt="" loading="lazy"><figcaption><b>Джем</b><span>Слушайте вместе по коду</span></figcaption></figure>
     </div>
   </div>
 </section>
@@ -161,19 +219,66 @@ footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--mut);fon
   <img src="img/star.png" alt="" class="rv">
   <h2 class="rv">Включай и слушай</h2>
   <p class="sub rv" style="margin:0 auto 30px">Бесплатно и без рекламы.</p>
-  <div class="cta rv"><a class="btn main dl" href="https://github.com/111xbeastx11/FLEAM/releases/latest/download/FLEAM-Setup.exe">Скачать FLEAM</a></div>
+  <div class="cta rv"><a class="btn main" href="https://github.com/111xbeastx11/FLEAM/releases/latest/download/FLEAM-Setup.exe">Скачать FLEAM</a></div>
 </div>
 
 <div class="wrap"><footer><span>© 2026 FLEAM</span><span><a href="https://github.com/111xbeastx11/FLEAM/releases">Все версии</a> · <a href="https://github.com/111xbeastx11/FLEAM/issues">Сообщить о баге</a></span></footer></div>
 
+<div id="lb"><img alt=""><p></p></div>
+
 <script>
-if(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent))document.querySelector('.pc').style.display='block';
-const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('on');io.unobserve(e.target)}}),{threshold:.12});
-document.querySelectorAll('.rv').forEach((el,i)=>{el.style.transitionDelay=(i%4)*70+'ms';io.observe(el)});
-fetch('https://api.github.com/repos/111xbeastx11/FLEAM/releases/latest').then(r=>r.ok?r.json():null).then(d=>{
-  if(!d)return;const a=(d.assets||[]).find(x=>/\.exe$/i.test(x.name));
-  document.getElementById('ver').textContent='версия '+String(d.tag_name).replace(/^v/,'')+(a?' · '+Math.round(a.size/1048576)+' МБ':'');
-}).catch(()=>{});
+// витрина: живые записи программы и скрины
+const VIEWS = [
+  { n: 'Главная', v: 'clips/home.mp4', p: 'clips/home.jpg', c: 'Главная: продолжить, плейлисты, миксы и очередь справа' },
+  { n: 'Поиск', v: 'clips/search.mp4', p: 'clips/search.jpg', c: 'Подсказки, пока печатаешь, и лучший результат сверху' },
+  { n: 'Экран трека', v: 'clips/track.mp4', p: 'clips/track.jpg', c: 'Обложка, текст песни в такт и волны в цвет трека' },
+  { n: 'Темы', v: 'clips/themes.mp4', p: 'clips/themes.jpg', c: 'Тема меняется в один клик, фон живой' },
+  { n: 'Результаты', i: 'shots/search.jpg', c: 'Треки, альбомы и плейлисты YouTube Music в одной выдаче' },
+  { n: 'Библиотека', i: 'shots/library.jpg', c: 'Плейлисты, миксы для тебя и любимое' },
+  { n: 'Полный экран', i: 'shots/track.jpg', c: 'Slowed + reverb, обычная скорость или speed up' },
+];
+const stage = document.getElementById('stage'), tabs = document.getElementById('tabs'), cap = document.getElementById('cap');
+let cur = -1, auto = true, timer = 0;
+const els = VIEWS.map((v, i) => {
+  let el;
+  if (v.v) { el = document.createElement('video'); el.muted = true; el.setAttribute('muted', ''); el.playsInline = true; el.setAttribute('playsinline', ''); el.preload = i ? 'none' : 'auto'; el.poster = v.p; el.src = v.v;
+    el.onended = () => { if (auto && cur === i) show(i + 1); else if (cur === i) { el.currentTime = 0; el.play().catch(() => {}); } }; }
+  else { el = document.createElement('img'); el.loading = 'lazy'; el.src = v.i; el.alt = v.n; }
+  stage.appendChild(el);
+  const b = document.createElement('button'); b.textContent = v.n; b.onclick = () => { auto = false; show(i, true); };
+  tabs.appendChild(b);
+  return el;
+});
+function show(i, force) {
+  i = (i + VIEWS.length) % VIEWS.length; if (i === cur && !force) return;
+  clearTimeout(timer);
+  els.forEach((e, j) => { e.classList.toggle('on', j === i); if (e.tagName === 'VIDEO' && j !== i) e.pause(); });
+  [...tabs.children].forEach((b, j) => b.classList.toggle('act', j === i));
+  cur = i; cap.textContent = VIEWS[i].c;
+  const e = els[i];
+  if (e.tagName === 'VIDEO') { e.preload = 'auto'; try { e.currentTime = 0; } catch (_) {} e.play().catch(() => {}); }
+  else if (auto) timer = setTimeout(() => show(i + 1), 4500);
+  const nb = tabs.children[i]; if (nb && tabs.scrollWidth > tabs.clientWidth) tabs.scrollTo({ left: nb.offsetLeft - tabs.clientWidth / 2 + nb.offsetWidth / 2, behavior: 'smooth' });
+}
+show(0);
+// окно «выпрямляется», когда доскроллил
+const win = document.getElementById('win');
+const flat = () => { const r = win.getBoundingClientRect(); win.classList.toggle('flat', r.top < innerHeight * .55); };
+addEventListener('scroll', flat, { passive: true }); flat();
+
+// крупный просмотр скринов
+const lb = document.getElementById('lb');
+document.querySelectorAll('.shot').forEach(f => f.onclick = () => { lb.querySelector('img').src = f.querySelector('img').src; lb.querySelector('p').textContent = f.querySelector('b').textContent; lb.classList.add('on'); });
+lb.onclick = () => lb.classList.remove('on');
+addEventListener('keydown', e => { if (e.key === 'Escape') lb.classList.remove('on'); });
+
+if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) document.querySelector('.pc').style.display = 'block';
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('on'); io.unobserve(e.target); } }), { threshold: .12 });
+document.querySelectorAll('.rv').forEach((el, i) => { el.style.transitionDelay = (i % 4) * 70 + 'ms'; io.observe(el); });
+fetch('https://api.github.com/repos/111xbeastx11/FLEAM/releases/latest').then(r => r.ok ? r.json() : null).then(d => {
+  if (!d) return; const a = (d.assets || []).find(x => /\.exe$/i.test(x.name));
+  document.getElementById('ver').textContent = 'версия ' + String(d.tag_name).replace(/^v/, '') + (a ? ' · ' + Math.round(a.size / 1048576) + ' МБ' : '');
+}).catch(() => {});
 </script>
 </body>
 </html>
