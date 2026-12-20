@@ -29,6 +29,13 @@ h1,h2,h3,.u{font-family:Unbounded,Manrope,sans-serif;letter-spacing:-.02em;line-
 nav{display:flex;align-items:center;justify-content:space-between;padding:22px 0}
 .brand{display:flex;align-items:center;gap:10px;font-family:Unbounded;font-weight:700;font-size:18px;letter-spacing:.02em}
 .brand img{width:30px;height:30px}
+.brand .logo{position:relative;display:inline-block;width:30px;height:30px}
+.brand .logo img:first-child{animation:glowS 3.6s ease-in-out infinite}
+.brand .bn{animation:glowT 3.6s ease-in-out infinite}
+@keyframes glowS{0%,100%{filter:drop-shadow(0 0 2px rgba(255,255,255,.25))}50%{filter:drop-shadow(0 0 7px rgba(255,255,255,.7)) drop-shadow(0 0 14px rgba(186,214,92,.35))}}
+@keyframes glowT{0%,100%{text-shadow:0 0 4px rgba(255,255,255,.15)}50%{text-shadow:0 0 10px rgba(255,255,255,.55),0 0 22px rgba(186,214,92,.3)}}
+@media (prefers-reduced-motion:reduce){.brand .logo img:first-child,.brand .bn{animation:none}}
+.brand .hat{position:absolute;left:-1.7px;top:-4.5px;width:18.5px;height:14.7px;transform:rotate(-32deg);transform-origin:50% 50%;pointer-events:none}
 .nl{display:flex;gap:22px;font-size:14px;color:var(--mut);align-items:center}
 .nl a:hover{color:var(--fg)}
 .nl .mini{padding:9px 16px;border-radius:999px;background:var(--acc);color:#0b0c06;font-weight:700}
@@ -131,11 +138,12 @@ footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--mut);fon
 </style>
 </head>
 <body>
+<canvas id="snow" aria-hidden="true" style="position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none"></canvas>
 <div style="position:relative">
 <div style="position:absolute;inset:0;overflow:hidden;z-index:-1;pointer-events:none"><div class="glow"></div></div>
 <div class="wrap">
   <nav>
-    <a class="brand" href="#"><img src="img/star.png" alt="">FLEAM<span class="beta">бета</span></a>
+    <a class="brand" href="#"><span class="logo"><img src="img/star.png" alt=""><img class="hat" src="img/hat.svg" alt=""></span><span class="bn">FLEAM</span><span class="beta">бета</span></a>
     <div class="nl"><a href="#look">Как выглядит</a><a href="#custom">Настройки</a><a href="#install">Установка</a><a href="https://github.com/111xbeastx11/FLEAM">Исходный код</a><a class="mini" href="https://github.com/111xbeastx11/FLEAM/releases/latest/download/FLEAM-Setup.exe">Скачать</a></div>
   </nav>
 
@@ -307,6 +315,30 @@ fetch('https://api.github.com/repos/111xbeastx11/FLEAM/releases?per_page=100').t
   const step = now => { const k = Math.min(1, (now - t0) / dur); num.textContent = Math.round(total * (1 - Math.pow(1 - k, 3))).toLocaleString('ru-RU'); if (k < 1) requestAnimationFrame(step); };
   requestAnimationFrame(step);
 }).catch(() => {});
+
+// снег на фоне
+(() => {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const c = document.getElementById('snow'), x = c.getContext('2d');
+  let W = 0, H = 0, D = 1, F = [];
+  const make = top => ({ x: Math.random() * W, y: top ? -10 : Math.random() * H, r: .6 + Math.random() * 2.4, v: .25 + Math.random() * .7, a: Math.random() * 6.28, s: .004 + Math.random() * .01, o: .25 + Math.random() * .55 });
+  const size = () => { D = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; c.width = W * D; c.height = H * D; x.setTransform(D, 0, 0, D, 0, 0);
+    const n = Math.round(Math.min(160, W * H / 9000)); while (F.length < n) F.push(make(false)); F.length = n; };
+  size(); addEventListener('resize', size);
+  let last = performance.now();
+  const loop = now => {
+    const dt = Math.min(50, now - last) / 16.7; last = now;
+    x.clearRect(0, 0, W, H);
+    for (const f of F) {
+      f.a += f.s * dt; f.y += f.v * dt * (1 + f.r * .25); f.x += Math.sin(f.a) * .35 * dt;
+      if (f.y > H + 10) Object.assign(f, make(true));
+      if (f.x > W + 10) f.x = -10; else if (f.x < -10) f.x = W + 10;
+      x.globalAlpha = f.o; x.beginPath(); x.arc(f.x, f.y, f.r, 0, 6.283); x.fillStyle = '#fff'; x.fill();
+    }
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+})();
 </script>
 </body>
 </html>
