@@ -35,6 +35,12 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:22px 0
 .beta{display:inline-flex;align-items:center;padding:3px 8px;margin-left:4px;border-radius:999px;font:600 10px/1 Manrope,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#0b0c06;background:var(--acc)}
 .betanote{margin:18px auto 0;max-width:560px;font-size:13px;color:var(--mut)}
 .betanote b{color:#dfe8c0}
+.dlc{display:none;margin:22px auto 0;align-items:center;gap:12px;padding:10px 18px 10px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card)}
+.dlc.on{display:inline-flex}
+.dlc i{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(186,214,92,.14);color:var(--acc)}
+.dlc i svg{width:18px;height:18px}
+.dlc b{font-family:Unbounded;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.dlc span{color:var(--mut);font-size:14px}
 .nl .mini:hover{background:var(--acc2);color:#0b0c06}
 .hero{text-align:center;padding:50px 0 0}
 .tag{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin-bottom:22px}
@@ -149,6 +155,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--mut);fon
     </div>
     <p class="meta">Бесплатно · Windows 10 и 11 · <span id="ver">версия 3.6.3</span> · бета</p>
     <p class="betanote"><b>FLEAM сейчас в бете.</b> Программа ещё развивается, иногда что-то может работать нестабильно. Нашёл баг — <a href="https://github.com/111xbeastx11/FLEAM/issues" style="text-decoration:underline">напиши нам</a>.</p>
+    <div class="dlc" id="dlc"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></i><b id="dln">0</b><span id="dlw">скачиваний</span></div>
     <p class="pc">📱 Ты с телефона? FLEAM работает на Windows. Открой эту ссылку на компьютере, чтобы скачать.</p>
     <div class="src">
       <span><i style="background:#ff2a2a"></i>YouTube Music</span>
@@ -279,9 +286,25 @@ addEventListener('keydown', e => { if (e.key === 'Escape') lb.classList.remove('
 if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) document.querySelector('.pc').style.display = 'block';
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('on'); io.unobserve(e.target); } }), { threshold: .12 });
 document.querySelectorAll('.rv').forEach((el, i) => { el.style.transitionDelay = (i % 4) * 70 + 'ms'; io.observe(el); });
-fetch('https://api.github.com/repos/111xbeastx11/FLEAM/releases/latest').then(r => r.ok ? r.json() : null).then(d => {
-  if (!d) return; const a = (d.assets || []).find(x => /\.exe$/i.test(x.name));
-  document.getElementById('ver').textContent = 'версия ' + String(d.tag_name).replace(/^v/, '') + (a ? ' · ' + Math.round(a.size / 1048576) + ' МБ' : '');
+// версия, ссылка на установщик и счётчик скачиваний — из релизов GitHub
+const plural = (n, f) => f[(n % 10 === 1 && n % 100 !== 11) ? 0 : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) ? 1 : 2];
+fetch('https://api.github.com/repos/111xbeastx11/FLEAM/releases?per_page=100').then(r => r.ok ? r.json() : null).then(list => {
+  if (!Array.isArray(list)) return;
+  const exe = r => (r.assets || []).filter(x => /\.exe$/i.test(x.name));
+  const latest = list.find(r => !r.draft && !r.prerelease && exe(r).length);
+  if (latest) {
+    const a = exe(latest)[0];
+    document.getElementById('ver').textContent = 'версия ' + String(latest.tag_name).replace(/^v/, '') + ' · ' + Math.round(a.size / 1048576) + ' МБ';
+    document.querySelectorAll('a[href$="/releases/latest/download/FLEAM-Setup.exe"]').forEach(l => l.href = a.browser_download_url);
+  }
+  const total = list.reduce((s, r) => s + exe(r).reduce((q, a) => q + (a.download_count || 0), 0), 0);
+  if (!total) return;
+  const box = document.getElementById('dlc'), num = document.getElementById('dln');
+  document.getElementById('dlw').textContent = plural(total, ['скачивание', 'скачивания', 'скачиваний']);
+  box.classList.add('on');
+  const t0 = performance.now(), dur = Math.min(1600, 400 + total * 40);
+  const step = now => { const k = Math.min(1, (now - t0) / dur); num.textContent = Math.round(total * (1 - Math.pow(1 - k, 3))).toLocaleString('ru-RU'); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
 }).catch(() => {});
 </script>
 </body>
