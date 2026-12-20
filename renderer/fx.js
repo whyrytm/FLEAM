@@ -12,13 +12,24 @@
   }).observe(sp, { attributes: true, attributeFilter: ['class'] });
 
   /* ---- свет за курсором на карточках и строках ---- */
-  let mvEl = null, mvX = 0, mvY = 0, mvRaf = 0;
+  // 3.6.4: свет считается от внутренней рамки карточки и пересчитывается при прокрутке —
+  // раньше после прокрутки колёсиком свет «уезжал» вместе с карточкой и висел выше курсора
+  let mvEl = null, mvX = -1, mvY = -1, mvRaf = 0;
+  const SEL = '.card, .acard, .tr, .set > div, .th, .btn';
+  const mvApply = () => { mvRaf = 0; if (!mvEl || !mvEl.isConnected) return; const r = mvEl.getBoundingClientRect();
+    const sx = r.width / (mvEl.offsetWidth || r.width || 1), sy = r.height / (mvEl.offsetHeight || r.height || 1);   // если интерфейс увеличен
+    mvEl.style.setProperty('--mx', ((mvX - r.left) / sx - mvEl.clientLeft) + 'px'); mvEl.style.setProperty('--my', ((mvY - r.top) / sy - mvEl.clientTop) + 'px'); };
+  const mvPick = el => { const n = el && el.closest ? el.closest(SEL) : null; if (mvEl && mvEl !== n) { mvEl.style.removeProperty('--mx'); mvEl.style.removeProperty('--my'); } mvEl = n; };
   document.addEventListener('pointermove', e => {
     if (S.set.lite) return;
-    mvEl = e.target.closest && e.target.closest('.card, .acard, .tr'); mvX = e.clientX; mvY = e.clientY;
-    if (mvEl && !mvRaf) mvRaf = requestAnimationFrame(() => { mvRaf = 0; if (!mvEl) return; const r = mvEl.getBoundingClientRect();
-      mvEl.style.setProperty('--mx', (mvX - r.left) + 'px'); mvEl.style.setProperty('--my', (mvY - r.top) + 'px'); });
+    mvPick(e.target); mvX = e.clientX; mvY = e.clientY;
+    if (mvEl && !mvRaf) mvRaf = requestAnimationFrame(mvApply);
   }, { passive: true });
+  document.addEventListener('scroll', () => {
+    if (S.set.lite || mvX < 0) return;
+    if (!mvRaf) mvRaf = requestAnimationFrame(() => { mvPick(document.elementFromPoint(mvX, mvY)); mvApply(); });
+  }, { passive: true, capture: true });
+  document.addEventListener('pointerleave', () => { mvPick(null); mvX = mvY = -1; });
 
   /* ---- лайк: разлетаются ромбики цвета трека ---- */
   document.addEventListener('click', e => {

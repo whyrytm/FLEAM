@@ -948,7 +948,7 @@ const YT_FAST = `(async (q) => {
         if (parts.length > 1 && /^(song|video|single|песня|видео|сингл|пісня|відео|sang|låt)$/i.test(parts[0])) parts.shift();
         const d = /^(?:(\\d+):)?(\\d+):(\\d{2})$/.exec(parts[parts.length - 1] || '');
         const th = (JSON.stringify(m.thumbnail || {}).match(/https:[^"]+/g) || []).pop() || '';
-        if (title) out.push({ id, title: title.slice(0, 200), channel: (parts[0] || '').slice(0, 120), dur: d ? (d[1] ? +d[1] * 3600 : 0) + +d[2] * 60 + +d[3] : 0, cover: th.replace(/=w\\d+-h\\d+[^"]*$/, '=w400-h400-l90-rj') });
+        if (title) out.push({ id, title: title.slice(0, 200), channel: (parts[0] || '').slice(0, 120), dur: d ? (d[1] ? +d[1] * 3600 : 0) + +d[2] * 60 + +d[3] : 0, cover: th.replace(/=w\\d+-h\\d+[^"]*$/, '=w544-h544-l90-rj') });
       }
       if (card && m.contents) walk(m.contents);   // в карточке бывают ещё треки
       return; }
@@ -995,7 +995,7 @@ const YT_NEXT = `(async (id, pl) => {
       const by = txt(v.longBylineText || v.shortBylineText).split('•').map(x => x.trim()).filter(Boolean);
       const d = /^(?:(\\d+):)?(\\d+):(\\d{2})$/.exec(txt(v.lengthText).trim());
       const th = (JSON.stringify(v.thumbnail || {}).match(/https:[^"]+/g) || []).pop() || '';
-      const title = txt(v.title); if (title) out.push({ id: v.videoId, title: title.slice(0, 200), channel: (by[0] || '').slice(0, 120), dur: d ? (d[1] ? +d[1] * 3600 : 0) + +d[2] * 60 + +d[3] : 0, cover: th.replace(/=w\\d+-h\\d+[^"]*$/, '=w400-h400-l90-rj') }); }
+      const title = txt(v.title); if (title) out.push({ id: v.videoId, title: title.slice(0, 200), channel: (by[0] || '').slice(0, 120), dur: d ? (d[1] ? +d[1] * 3600 : 0) + +d[2] * 60 + +d[3] : 0, cover: th.replace(/=w\\d+-h\\d+[^"]*$/, '=w544-h544-l90-rj') }); }
       return; }
     for (const k in o) walk(o[k]); };
   walk(j.contents); return { items: out };
@@ -1022,7 +1022,7 @@ const YT_BROWSE = `(async (bid) => {
           const dtx = txt(((m.fixedColumns || [])[0] || {}).musicResponsiveListItemFixedColumnRenderer && m.fixedColumns[0].musicResponsiveListItemFixedColumnRenderer.text).trim();
           const d = /^(?:(\\d+):)?(\\d+):(\\d{2})$/.exec(dtx);
           const th = (JSON.stringify(m.thumbnail || {}).match(/https:[^"]+/g) || []).pop() || '';
-          if (title) items.push({ id, title: title.slice(0, 200), channel: (by[0] || '').slice(0, 120), dur: d ? (d[1] ? +d[1] * 3600 : 0) + +d[2] * 60 + +d[3] : 0, cover: th ? th.replace(/=w\\d+-h\\d+[^"]*$/, '=w400-h400-l90-rj') : '' }); }
+          if (title) items.push({ id, title: title.slice(0, 200), channel: (by[0] || '').slice(0, 120), dur: d ? (d[1] ? +d[1] * 3600 : 0) + +d[2] * 60 + +d[3] : 0, cover: th ? th.replace(/=w\\d+-h\\d+[^"]*$/, '=w544-h544-l90-rj') : '' }); }
         return; }
       for (const k in o) w(o[k]); }; w(j); };
   const nextTok = j => { const s = JSON.stringify(j); return (s.match(/"continuationCommand":\\{"token":"([^"]+)"/) || s.match(/"nextContinuationData":\\{"continuation":"([^"]+)"/) || [])[1] || ''; };
@@ -1037,7 +1037,7 @@ const YT_BROWSE = `(async (bid) => {
     if (!c || items.length === before) { c = await call({}, '&ctoken=' + encodeURIComponent(tok) + '&continuation=' + encodeURIComponent(tok) + '&type=next'); if (c) grab(c); }
     if (!c || items.length === before) break; tok = nextTok(c); }
   // в альбоме у треков нет своих обложек и исполнителя — берём из шапки альбома
-  for (const t of items) { if (!t.cover && cover) t.cover = cover.replace(/=w\\d+-h\\d+[^"]*$/, '=w400-h400-l90-rj'); if (!t.channel && artist) t.channel = artist; }
+  for (const t of items) { if (!t.cover && cover) t.cover = cover.replace(/=w\\d+-h\\d+[^"]*$/, '=w544-h544-l90-rj'); if (!t.channel && artist) t.channel = artist; }
   return { name, items };
 })`;
 async function ytBrowse(bid) {
@@ -1101,7 +1101,7 @@ const YT_HOME = `(async () => {
     if (m) { const id = (m.playlistItemData && m.playlistItemData.videoId) || (JSON.stringify(m.overlay || {}).match(/"videoId":"([A-Za-z0-9_-]{11})"/) || [])[1];
       if (id && !seenV.has(id)) { seenV.add(id); const fc = (m.flexColumns || []).map(c => c.musicResponsiveListItemFlexColumnRenderer && c.musicResponsiveListItemFlexColumnRenderer.text);
         const th = (JSON.stringify(m.thumbnail || {}).match(/https:[^"]+/g) || []).pop() || '';
-        recs.push({ id, title: txt(fc[0]).slice(0, 200), channel: (txt(fc[1]).split('•')[0] || '').trim().slice(0, 120), dur: 0, cover: th.replace(/=w\\d+-h\\d+[^"]*$/, '=w400-h400-l90-rj') }); }
+        recs.push({ id, title: txt(fc[0]).slice(0, 200), channel: (txt(fc[1]).split('•')[0] || '').trim().slice(0, 120), dur: 0, cover: th.replace(/=w\\d+-h\\d+[^"]*$/, '=w544-h544-l90-rj') }); }
       return; }
     for (const k in o) grab(o[k], shelf); };
   let j = await call({ browseId: 'FEmusic_home' }); if (!j) return null; grab(j.contents);
@@ -1275,23 +1275,42 @@ function miniToggle(force) {
   // у левого/правого края — вертикальная полоска, у верхнего/нижнего — горизонтальная полоска, оттащил — прежний размер
   // пока тащишь: виджету шлём скорость (наклон), край рядом и насколько близко (предпросмотр, магнит)
   let nearT = 0, nearWas = '', drag = null;
-  const dragStart = () => { if (drag || !miniOk() || MINI.__panel || MINI.__anim) return; const b = MINI.getBounds(); drag = { x: b.x, y: b.y, t: Date.now() }; MINI.webContents.send('mini:drag', { t: 'start' }); };
+  const dragStart = () => { if (drag || !miniOk() || MINI.__panel || MINI.__anim) return; const b = MINI.getBounds(); drag = { x: b.x, y: b.y, t: Date.now(), vx: 0, vy: 0, disp: screen.getDisplayMatching(b) }; MINI.webContents.send('mini:drag', { t: 'start' }); };
   MINI.on('will-move', dragStart);
   MINI.on('move', () => {
     if (!miniOk() || MINI.__panel || MINI.__anim) return; if (!drag) dragStart();
     const now = Date.now(); if (now - nearT < 30) return;
     const bb = MINI.getBounds(), dt = Math.max(16, now - (drag ? drag.t : now - 30)), vx = drag ? (bb.x - drag.x) / dt * 16 : 0, vy = drag ? (bb.y - drag.y) / dt * 16 : 0;
-    nearT = now; if (drag) Object.assign(drag, { x: bb.x, y: bb.y, t: now });
+    nearT = now; if (drag) Object.assign(drag, { x: bb.x, y: bb.y, t: now, vx: drag.vx * .5 + vx * .5, vy: drag.vy * .5 + vy * .5 });   // сглаженная скорость — для броска
     const n = miniSide(bb), k = n ? miniNear(bb, n) : 0;
     MINI.webContents.send('mini:drag', { t: 'move', vx, vy, near: n, k });
     const v = n ? 'near-' + n : (MCFG.dock || ''); if (v !== nearWas) { nearWas = v; MINI.webContents.send('mini:edge', v); }
   });
   MINI.on('moved', () => {
-    if (drag && miniOk()) MINI.webContents.send('mini:drag', { t: 'end' }); drag = null;
+    const dr = drag; if (drag && miniOk()) MINI.webContents.send('mini:drag', { t: 'end' }); drag = null;
     if (!miniOk() || MINI.__panel || MINI.__anim) return; nearWas = '';
-    const bb = MINI.getBounds(), d = screen.getDisplayMatching(bb).workArea, side = miniSide(bb);
+    let bb = MINI.getBounds(), side = miniSide(bb), center = false;
+    // 3.6.4: два монитора — на другой экран переезжает, только если дотянул до упора (центр виджета ушёл вглубь на 220px+)
+    if (dr && dr.disp) {
+      const c = { x: bb.x + bb.width / 2, y: bb.y + bb.height / 2 }, cur = screen.getDisplayNearestPoint({ x: Math.round(c.x), y: Math.round(c.y) });
+      if (cur.id !== dr.disp.id) {
+        const a = dr.disp.bounds, w = cur.bounds;
+        const dir = w.x >= a.x + a.width ? 'right' : w.x + w.width <= a.x ? 'left' : w.y >= a.y + a.height ? 'bottom' : 'top';
+        const pen = dir === 'right' ? c.x - w.x : dir === 'left' ? w.x + w.width - c.x : dir === 'bottom' ? c.y - w.y : w.y + w.height - c.y;
+        if (pen < 220) {   // случайно перескочил — возвращаем на свой экран и прилепляем к краю, к которому тянул
+          const wa = dr.disp.workArea;
+          bb = { ...bb, x: Math.max(wa.x, Math.min(bb.x, wa.x + wa.width - bb.width)), y: Math.max(wa.y, Math.min(bb.y, wa.y + wa.height - bb.height)) };
+          MINI.setBounds(bb); side = dir;
+        }
+      }
+    }
+    // бросок: отпустил на скорости — летит к краю по направлению и встаёт по центру
+    if (dr && !side) {
+      const sp = Math.hypot(dr.vx, dr.vy);
+      if (sp > 22) { side = Math.abs(dr.vx) > Math.abs(dr.vy) ? (dr.vx > 0 ? 'right' : 'left') : (dr.vy > 0 ? 'bottom' : 'top'); center = true; }
+    }
     let nb;
-    if (side) nb = miniDockBounds(side, bb);
+    if (side) nb = miniDockBounds(side, bb, center);
     else {
       let { x, y, width: w, height: h } = bb;
       if (MCFG.dock) {                // оттащил от края — прежний размер под курсором
@@ -1323,14 +1342,18 @@ function miniSide(bb) {
   if (bb.y - d.y < MDOCK_V) return 'top'; if (d.y + d.height - (bb.y + bb.height) < MDOCK_V) return 'bottom';
   return '';
 }
-function miniDockBounds(side, bb) {
+function miniDockBounds(side, bb, center) {
   const d = screen.getDisplayMatching(bb).workArea, vert = side === 'left' || side === 'right';
   const same = MCFG.dock && ((MCFG.dock === 'left' || MCFG.dock === 'right') === vert);
   if (!MCFG.dock) MCFG.undock = { width: bb.width, height: bb.height };
   const [w, h] = same ? [bb.width, bb.height] : vert ? MV : MS, cx = bb.x + bb.width / 2, cy = bb.y + bb.height / 2;
   MCFG.dock = side;
-  return miniFit(vert ? { x: side === 'left' ? d.x : d.x + d.width - w, y: Math.round(cy - h / 2), width: w, height: h }
-                      : { x: Math.round(cx - w / 2), y: side === 'top' ? d.y : d.y + d.height - h, width: w, height: h });
+  // 3.6.4: магнит к середине края — бросил или отпустил ближе к середине (±18% края) → встаёт ровно по центру
+  const mx = d.x + d.width / 2, my = d.y + d.height / 2;
+  const toMid = vert ? (center || Math.abs(cy - my) < d.height * .18) : (center || Math.abs(cx - mx) < d.width * .18);
+  const px = toMid && !vert ? mx : cx, py = toMid && vert ? my : cy;
+  return miniFit(vert ? { x: side === 'left' ? d.x : d.x + d.width - w, y: Math.round(py - h / 2), width: w, height: h }
+                      : { x: Math.round(px - w / 2), y: side === 'top' ? d.y : d.y + d.height - h, width: w, height: h });
 }
 // к какому краю прилип (для вертикальной полоски у края)
 function miniEdge() { if (!miniOk()) return; const bb = MINI.getBounds(), d = screen.getDisplayMatching(bb).workArea;

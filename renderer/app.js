@@ -120,7 +120,7 @@ function closeModal() { $('modal').classList.remove('on'); $('modalC').classList
 $('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
 function menu(x, y, items) {
   const m = $('menu');
-  m.innerHTML = items.map((it, k) => it === '-' ? '<hr>' : `<button data-k="${k}">${it.label}</button>`).join('');
+  m.innerHTML = items.map((it, k) => it === '-' ? '<hr>' : `<button data-k="${k}"${it.ic ? ' class="mi-b"' : ''}>${it.ic ? `<img class="mi" src="img/ic/g-${it.ic}.svg" alt="">` : ''}<span>${it.label}</span></button>`).join('');
   m.classList.add('on');
   const r = m.getBoundingClientRect();
   m.style.left = Math.min(x, innerWidth - r.width - 10) + 'px'; m.style.top = Math.min(y, innerHeight - r.height - 10) + 'px';
@@ -2744,16 +2744,17 @@ if ($('tbBack')) {
   $('tbHome').onclick = () => go('home');
   $('tbJam').onclick = () => go('jam');
   const pagesMenu = () => [
-    { label: '📻 Радио', fn: () => go('radio') }, { label: '🎵 Добавить свои треки', fn: () => addLocalFiles() }, { label: '🏆 Итоги месяца и года', fn: () => go('wrapped') }, { label: '🪟 Мини-плеер', fn: () => miniToggle() },
-    { label: '♥ Любимые треки', fn: () => go('likes') }, { label: '▦ Медиатека', fn: () => go('lib') }, { label: '↺ История', fn: () => go('history') },
-    { label: '▤ Моя статистика', fn: () => go('stats') }, { label: '♫ Джем', fn: () => go('jam') }, '-',
-    { label: '🔗 Аккаунты', fn: () => go('accts') }, { label: '⚙ Настройки', fn: () => go('settings') },
+    { ic: 'radio', label: 'Радио', fn: () => go('radio') }, { ic: 'download', label: 'Добавить свои треки', fn: () => addLocalFiles() }, { ic: 'theme', label: 'Итоги месяца и года', fn: () => go('wrapped') }, { ic: 'float', label: 'Мини-плеер', fn: () => miniToggle() },
+    { ic: 'heart', label: 'Любимые треки', fn: () => go('likes') }, { ic: 'list', label: 'Медиатека', fn: () => go('lib') }, { ic: 'clock', label: 'История', fn: () => go('history') },
+    { ic: 'stats', label: 'Моя статистика', fn: () => go('stats') }, { ic: 'users', label: 'Джем', fn: () => go('jam') }, '-',
+    { ic: 'link', label: 'Аккаунты', fn: () => go('accts') }, { ic: 'gear', label: 'Настройки', fn: () => go('settings') },
   ];
   $('tbMore').onclick = e => { const r = e.currentTarget.getBoundingClientRect(); menu(r.left, r.bottom + 6, pagesMenu()); };
   $('tbAva').onclick = e => { const r = e.currentTarget.getBoundingClientRect();
-    menu(r.right - 230, r.bottom + 6, [...(S.gh ? [{ label: '👤 ' + esc(S.gh.login), fn: () => go('accts') }, { label: '⟳ Синхронизировать', fn: () => ghSync(true) }] : [{ label: '👤 Войти через GitHub', fn: ghLogin }]),
-      { label: '🟢 Spotify: войти и синхронизировать', fn: () => PW.site ? PW.site('sp') : go('accts') }, { label: '☁ SoundCloud: войти и синхронизировать', fn: () => PW.site ? PW.site('sc') : go('accts') },
-      { label: '🔗 Аккаунты', fn: () => go('accts') }, { label: '▤ Моя статистика', fn: () => go('stats') }, { label: '⚙ Настройки', fn: () => go('settings') }, { label: '🐞 Сообщить о проблеме', fn: reportOpen }].concat([{ label: '👤 Мой профиль', fn: () => go('profile') }])); };
+    menu(r.right - 250, r.bottom + 6, [...(S.gh ? [{ ic: 'github', label: esc(S.gh.login), fn: () => go('accts') }, { ic: 'repeat', label: 'Синхронизировать', fn: () => ghSync(true) }] : [{ ic: 'github', label: 'Войти через GitHub', fn: ghLogin }]), '-',
+      { ic: 'spotify', label: 'Spotify: войти и синхронизировать', fn: () => PW.site ? PW.site('sp') : go('accts') }, { ic: 'cloud', label: 'SoundCloud: войти и синхронизировать', fn: () => PW.site ? PW.site('sc') : go('accts') }, '-',
+      { ic: 'user', label: 'Мой профиль', fn: () => go('profile') }, { ic: 'stats', label: 'Моя статистика', fn: () => go('stats') }, { ic: 'link', label: 'Аккаунты', fn: () => go('accts') }, { ic: 'gear', label: 'Настройки', fn: () => go('settings') }, '-',
+      { ic: 'info', label: 'Сообщить о проблеме', fn: reportOpen }]); };
   const q = $('tbQ');
   q.addEventListener('focus', () => { if (S.page !== 'search') go('search'); });
   q.addEventListener('input', () => { if (S.page !== 'search') go('search'); $('srchQ').value = q.value; $('srchQ').dispatchEvent(new Event('input')); });
