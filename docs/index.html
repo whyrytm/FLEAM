@@ -34,7 +34,6 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:22px 0
 .brand .bn{animation:glowT 3.6s ease-in-out infinite}
 @keyframes glowS{0%,100%{filter:drop-shadow(0 0 2px rgba(255,255,255,.25))}50%{filter:drop-shadow(0 0 7px rgba(255,255,255,.7)) drop-shadow(0 0 14px rgba(186,214,92,.35))}}
 @keyframes glowT{0%,100%{text-shadow:0 0 4px rgba(255,255,255,.15)}50%{text-shadow:0 0 10px rgba(255,255,255,.55),0 0 22px rgba(186,214,92,.3)}}
-@media (prefers-reduced-motion:reduce){.brand .logo img:first-child,.brand .bn{animation:none}}
 .brand .hat{position:absolute;left:-1.7px;top:-4.5px;width:18.5px;height:14.7px;transform:rotate(-32deg);transform-origin:50% 50%;pointer-events:none}
 .nl{display:flex;gap:22px;font-size:14px;color:var(--mut);align-items:center}
 .nl a:hover{color:var(--fg)}
@@ -318,7 +317,6 @@ fetch('https://api.github.com/repos/111xbeastx11/FLEAM/releases?per_page=100').t
 
 // снег на фоне
 (() => {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const c = document.getElementById('snow'), x = c.getContext('2d');
   let W = 0, H = 0, D = 1, F = [];
   const make = top => ({ x: Math.random() * W, y: top ? -10 : Math.random() * H, r: .6 + Math.random() * 2.4, v: .25 + Math.random() * .7, a: Math.random() * 6.28, s: .004 + Math.random() * .01, o: .25 + Math.random() * .55 });
