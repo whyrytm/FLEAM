@@ -105,6 +105,12 @@ ipcMain.handle('gh:token', async (_, token) => {
     if (r.status !== 200) return { error: r.status };
     const scopes = r.headers.get('x-oauth-scopes');
     if (scopes !== null && scopes !== '' && !scopes.split(',').map(x => x.trim()).includes('gist')) return { error: 'scope' };
+    if (!scopes) {
+      // токен нового типа (fine-grained): галочек нет, поэтому пробуем записать в Gist пустой запрос.
+      // Без права «Gists: запись» GitHub отвечает 403, с правом — 422 (пустой gist не создаётся).
+      const w = await fetch('https://api.github.com/gists', { method: 'POST', headers: { ...GH_HEADERS, Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ files: {} }) });
+      if (w.status === 403 || w.status === 404) return { error: 'scope' };
+    }
     saveToken(token); return { ok: true };
   } catch (e) { return { error: String(e.message || e) }; }
 });

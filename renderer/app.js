@@ -843,7 +843,7 @@ function trackMenu(x, y, t, ctx, i) {
     '-',
     ...S.lib.playlists.slice(0, 12).map(pl => ({ label: '📁 В «' + esc(pl.name) + '»', fn: () => addToPlaylist(pl, t) })),
     { label: '＋ Новый плейлист с этим треком', fn: () => askName('Новый плейлист', t.artist || '', n => newPlaylist(n, t)) },
-    ...(JAM.on && JAM.role === 'guest' && t.src === 'sc' ? ['-', { label: '♫ Предложить в джем', fn: () => jamSuggest(t) }] : []),
+    ...(JAM.on && JAM.role === 'guest' && ['sc', 'yt', 'sp'].includes(t.src) ? ['-', { label: '♫ Предложить в джем', fn: () => jamSuggest(t) }] : []),
   ];
   if (ctx && ctx.startsWith('pl:')) {
     const pl = S.lib.playlists.find(p => p.id === ctx.slice(3));
@@ -2085,7 +2085,7 @@ function applyZoom() { const z = S.set.zoom || 1; if (PW.zoom) PW.zoom(z); else 
    Друзья предлагают треки комментариями к этому Gist, хост добавляет их в очередь. Нужен вход в GitHub у всех. */
 const JAM = { on: false, role: null, id: null, poll: null, beat: null, last: null, seen: new Set(), guests: new Map(), lastPush: 0 };
 const JAM_FILE = 'rythm-jam.json';
-const jamTrack = t => t && t.src === 'sc' ? slim(t) : null;
+const jamTrack = t => t && (t.src === 'sc' || t.src === 'yt' || t.src === 'sp') ? slim(t) : null;
 async function jamPush(force) {
   if (!JAM.on || JAM.role !== 'host') return;
   const now = Date.now(); if (!force && now - JAM.lastPush < 1500) return; JAM.lastPush = now;
@@ -2095,7 +2095,14 @@ async function jamPush(force) {
 async function jamCreate() {
   if (!S.gh) return toast('Для джема войди в GitHub (страница «Аккаунты»)', true);
   const r = await PW.gh('POST', '/gists', { description: 'FLEAM jam — комната для совместного прослушивания', public: false, files: { [JAM_FILE]: { content: '{}' } } });
-  if (r.status !== 201) return toast('GitHub не создал комнату: ' + ((r.data && r.data.message) || r.status), true);
+  if (r.status !== 201) {
+    const msg = (r.data && r.data.message) || String(r.status);
+    if (r.status === 403 || r.status === 404 || /personal access token|not accessible/i.test(msg)) {
+      toast('У токена GitHub нет доступа к Gist — войди заново с новым токеном', true);
+      return ghLogin();
+    }
+    return toast('GitHub не создал комнату: ' + msg, true);
+  }
   Object.assign(JAM, { on: true, role: 'host', id: r.data.id, seen: new Set(), guests: new Map(), since: Date.now() });
   await jamPush(true);
   JAM.beat = setInterval(() => jamPush(true), 15000);           // раз в 15 с — сверка позиции
@@ -2111,7 +2118,7 @@ async function jamHostPoll() {
     let m; try { m = JSON.parse(c.body); } catch { continue; }
     const who = c.user && c.user.login || 'друг';
     if (m.t === 'join') { JAM.guests.set(who, Date.now()); toast('👋 ' + who + ' в джеме', true); }
-    if (m.t === 'suggest' && m.track && m.track.src === 'sc') { addToQueue({ ...m.track, by: who }, true); toast(`♫ ${who} предложил: ${m.track.title}`, true); }
+    if (m.t === 'suggest' && m.track && ['sc', 'yt', 'sp'].includes(m.track.src)) { addToQueue({ ...m.track, by: who }, true); toast(`♫ ${who} предложил: ${m.track.title}`, true); }
     if (m.t === 'leave') JAM.guests.delete(who);
     PW.gh('DELETE', `/gists/${JAM.id}/comments/${c.id}`);      // обработали — убираем
   }
@@ -2172,7 +2179,7 @@ function renderJam() {
       ${JAM.role === 'host' ? `<p>Отправь друзьям этот код:</p><div class="code jcode" title="нажми, чтобы скопировать">${esc(JAM.id)}</div>${JAM.guests.size ? `<p>В комнате: ${[...JAM.guests.keys()].map(esc).join(', ')}</p>` : ''}` : '<p>Предлагай треки: «⋯» у любого трека → «Предложить в джем».</p>'}
       <div class="btns"><button class="btn ghost sm" id="jEnd">${JAM.role === 'host' ? 'Завершить джем' : 'Выйти из джема'}</button></div></div>
     <div class="acard"><div class="acard-h"><img src="img/ic/b-${st.playing ? 'play' : 'pause'}.svg" alt=""><div><b>Сейчас играет</b><small>${st.playing ? 'играет' : 'пауза'}</small></div></div>
-      ${t ? `<div class="jnow">${t.cover ? `<img src="${esc(t.cover)}" alt="">` : ''}<div><b class="nt">${esc(t.title)}</b><small class="nt">${esc(t.artist || '')}</small></div></div>` : '<p>Пока тишина — включи трек с SoundCloud (свои mp3 в джем не передаются).</p>'}</div></div>`;
+      ${t ? `<div class="jnow">${t.cover ? `<img src="${esc(t.cover)}" alt="">` : ''}<div><b class="nt">${esc(t.title)}</b><small class="nt">${esc(t.artist || '')}</small></div></div>` : '<p>Пока тишина — включи трек с YouTube или SoundCloud (свои mp3 в джем не передаются).</p>'}</div></div>`;
   $('jEnd').onclick = () => jamLeave();
   const jc = el.querySelector('.jcode'); if (jc) jc.onclick = () => { navigator.clipboard && navigator.clipboard.writeText(JAM.id); toast('Код скопирован', true); };
 }
