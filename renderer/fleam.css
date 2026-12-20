@@ -711,3 +711,98 @@ html.ui-chrome.ui-own .sw.on::before { background: radial-gradient(circle at 21.
 #menu button .mi { width: 17px; height: 17px; flex: 0 0 17px; opacity: .78; transition: opacity .2s, transform .25s cubic-bezier(.2,.9,.25,1); }
 #menu button:hover .mi { opacity: 1; transform: scale(1.08); }
 html.light #menu button .mi { filter: invert(1); }
+
+/* ===== 3.6.5: друзья, комнаты, достижения ===== */
+.fr-search { display: flex; align-items: center; gap: 10px; max-width: 560px; margin: 6px 0 16px; padding: 6px 6px 6px 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.04); }
+.fr-search img { width: 16px; height: 16px; opacity: .6; }
+.fr-search input { flex: 1; background: none !important; border: 0 !important; outline: none; color: inherit; font: inherit; padding: 8px 0 !important; box-shadow: none !important; }
+.fr-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; margin-bottom: 8px; }
+.fr-c { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.035); min-width: 0; animation: frIn .45s cubic-bezier(.2,.9,.25,1) both; transition: border-color .25s, background .25s; }
+.fr-c:hover { border-color: rgba(255,255,255,.18); background: rgba(255,255,255,.06); }
+@keyframes frIn { from { opacity: 0; transform: translateY(8px); } }
+.fr-av { position: relative; flex: 0 0 46px; width: 46px; height: 46px; }
+.fr-av img { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; display: block; background: rgba(255,255,255,.08); }
+.fr-av i { position: absolute; right: 0; bottom: 0; width: 12px; height: 12px; border-radius: 50%; background: #5a5a62; border: 2px solid #111; }
+.fr-c.on .fr-av i { background: #4ade80; box-shadow: 0 0 10px rgba(74,222,128,.7); }
+.fr-m { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.fr-m b { font-weight: 800; display: flex; align-items: center; gap: 6px; }
+.fr-m small { opacity: .55; font-size: 12px; }
+.fr-now { margin: 3px 0 0; font-size: 12.5px; opacity: .8; display: flex; align-items: center; gap: 6px; }
+.fr-now img { width: 11px; height: 11px; opacity: .8; }
+.fr-bds { display: flex; gap: 4px; margin-top: 5px; }
+.fr-bd { width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; font: 800 8px/1 Manrope, sans-serif; font-style: normal; color: #fff; background: linear-gradient(135deg, var(--g1), var(--g2)); box-shadow: inset 0 1px 0 rgba(255,255,255,.35); }
+.fr-a { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+.fr-x { opacity: .35; width: 28px; height: 28px; }
+.fr-x:hover { opacity: 1; }
+.fr-tag { font-size: 12px; opacity: .6; padding: 5px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,.12); }
+.fr-cr { color: #ffd75e; display: inline-flex; filter: drop-shadow(0 0 6px rgba(255,200,60,.6)); }
+.crown { width: 15px; height: 15px; }
+.fr-inv { display: flex; align-items: center; gap: 12px; margin: 10px 0 16px; }
+.fr-inv img { width: 48px; height: 48px; border-radius: 50%; }
+.fr-inv small { display: block; opacity: .6; }
+.fr-tip { margin-top: 14px; }
+/* достижения */
+.ach-top { display: flex; align-items: center; gap: 22px; margin-bottom: 8px; }
+.ach-ring { --p: 0; width: 96px; height: 96px; flex: 0 0 96px; border-radius: 50%; display: grid; place-content: center; text-align: center;
+  background: radial-gradient(closest-side, #121214 76%, transparent 78% 100%), conic-gradient(#fff calc(var(--p) * 1%), rgba(255,255,255,.1) 0); }
+.ach-ring b { font: 800 26px/1 Unbounded, sans-serif; }
+.ach-ring small { opacity: .55; font-size: 11px; }
+.pf-b .pf-bn { display: block; margin-top: 4px; font-size: 10.5px; opacity: .5; }
+.pf-b.crowned { box-shadow: 0 0 0 1px rgba(255,215,94,.5), 0 10px 40px -10px rgba(255,190,60,.55) !important; }
+/* комната */
+.jm-head { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-bottom: 14px; }
+.jm-head > div:first-child { flex: 1; min-width: 200px; }
+.jm-head h1 { margin: 0; }
+.jm-head small { opacity: .6; }
+.jm-avs { display: flex; align-items: center; }
+.jm-avs img { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #111; margin-left: -8px; object-fit: cover; }
+.jm-avs b { margin-left: 8px; font-size: 13px; opacity: .7; }
+.btn .bi { width: 15px; height: 15px; margin-right: 6px; vertical-align: -2px; filter: invert(1); }
+.btn.ghost .bi { filter: none; }
+.jm-end { color: #ff8a8a !important; }
+.jm-now { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 16px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.04); margin-bottom: 14px; }
+.jm-now > img { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; }
+.jm-nt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.jm-nt small { opacity: .6; font-size: 12.5px; }
+.jm-ctl { display: flex; align-items: center; gap: 6px; }
+.jm-ctl .ic { width: 38px; height: 38px; }
+.jm-ctl .ic img { width: 17px; height: 17px; }
+.jm-ctl .jm-pp { width: 46px; height: 46px; border-radius: 50%; background: #fff !important; }
+.jm-ctl .jm-pp img { filter: invert(1); }
+.jm-st { font-style: normal; opacity: .6; font-size: 12px; }
+.jm-tabs { display: flex; gap: 6px; padding: 4px; border-radius: 12px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.07); margin-bottom: 12px; }
+.jm-tabs button { flex: 1; padding: 9px; border-radius: 9px; font-weight: 700; opacity: .6; transition: background .25s, opacity .25s; }
+.jm-tabs button small { opacity: .6; margin-left: 4px; }
+.jm-tabs button.on { background: rgba(255,255,255,.1); opacity: 1; }
+.jm-r { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 10px; transition: background .2s; }
+.jm-r:hover { background: rgba(255,255,255,.05); }
+.jm-r > img { width: 42px; height: 42px; border-radius: 8px; object-fit: cover; }
+.jm-mem .jm-r > img { border-radius: 50%; }
+.jm-by { display: flex; align-items: center; gap: 5px; font-size: 12px; opacity: .55; max-width: 140px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jm-by img { width: 12px; height: 12px; }
+.jm-qa { display: flex; gap: 2px; opacity: 0; transition: opacity .2s; }
+.jm-r:hover .jm-qa { opacity: 1; }
+.jm-qa .ic { width: 26px; height: 26px; font-size: 13px; }
+.jm-add { width: 100%; margin-top: 10px; justify-content: center; }
+.jm-tip { text-align: center; margin-top: 6px; font-size: 12px; }
+.jm-chat { height: min(48vh, 420px); overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 6px 4px 10px; }
+.jm-msg { display: flex; gap: 10px; align-items: flex-start; animation: frIn .3s ease both; }
+.jm-msg img { width: 32px; height: 32px; border-radius: 50%; flex: 0 0 32px; object-fit: cover; }
+.jm-msg b { font-size: 13px; }
+.jm-msg b small { opacity: .45; font-weight: 600; margin-left: 4px; }
+.jm-msg p { margin: 2px 0 0; padding: 8px 12px; border-radius: 4px 14px 14px 14px; background: rgba(255,255,255,.07); line-height: 1.4; word-break: break-word; max-width: 520px; }
+.jm-msg.me p { background: rgba(255,255,255,.14); }
+.jm-msg.pend { opacity: .55; }
+.jm-sys { text-align: center; font-size: 12px; opacity: .45; }
+.jm-in { display: flex; gap: 8px; margin-top: 6px; }
+.jm-in input { flex: 1; }
+.jm-l { display: block; margin: 14px 0 6px; font-size: 12px; opacity: .6; text-transform: uppercase; letter-spacing: .08em; }
+.jm-sw { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.04); margin-bottom: 6px; cursor: pointer; }
+.jm-sw input { display: none; }
+.jm-sw .jm-t { width: 38px; height: 22px; flex: 0 0 38px; border-radius: 999px; background: rgba(255,255,255,.15); position: relative; transition: background .25s; }
+.jm-sw .jm-t::after { content: ""; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .3s cubic-bezier(.2,.9,.25,1); }
+.jm-sw input:checked + .jm-t { background: #4ade80; }
+.jm-sw input:checked + .jm-t::after { transform: translateX(16px); }
+.jm-sw b { display: block; font-size: 14px; }
+.jm-sw small { opacity: .55; font-size: 12px; }
+.fr-priv { max-width: 560px; margin: -4px 0 14px; }

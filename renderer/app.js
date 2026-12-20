@@ -843,7 +843,7 @@ function trackMenu(x, y, t, ctx, i) {
     '-',
     ...S.lib.playlists.slice(0, 12).map(pl => ({ label: '📁 В «' + esc(pl.name) + '»', fn: () => addToPlaylist(pl, t) })),
     { label: '＋ Новый плейлист с этим треком', fn: () => askName('Новый плейлист', t.artist || '', n => newPlaylist(n, t)) },
-    ...(JAM.on && JAM.role === 'guest' && ['sc', 'yt', 'sp'].includes(t.src) ? ['-', { label: '♫ Предложить в джем', fn: () => jamSuggest(t) }] : []),
+    ...(JAM.on && ['sc', 'yt', 'sp'].includes(t.src) ? ['-', { label: '♫ Добавить в комнату', fn: () => jamSuggest(t) }] : []),
   ];
   if (ctx && ctx.startsWith('pl:')) {
     const pl = S.lib.playlists.find(p => p.id === ctx.slice(3));
@@ -974,6 +974,8 @@ function renderPage() {
   if (p === 'accts') renderAccts();
   if (p === 'lib') renderLib();
   if (p === 'jam') renderJam();
+  if (p === 'friends') renderFriends();
+  if (p === 'ach') renderAch();
   if (p === 'stats') renderStats();
   if (p === 'settings') renderSettings();
 }
@@ -1647,15 +1649,27 @@ function profData() {
   const arts = Object.entries(ar).sort((a, b) => b[1].ms - a[1].ms);
   const night = Object.values(S.lib.years || {}).reduce((a, y) => a + (y.night || 0), 0);
   const h = ms / 3600e3, likes = S.lib.likes.length, nArt = arts.length, nTr = plays.length, first = dayList[0];
+  const A = S.lib.ach || {}, nFr = Math.max(A.friendsMax || 0, Object.keys((typeof SOC !== 'undefined' && SOC.fr) || {}).length), me = S.gh && S.gh.login;
   const B = [
-    { ic: '★', n: '10 часов музыки', d: 'первые десять часов во FLEAM', v: h, max: 10, g: '#ffffff,#8a8a8a' },
-    { ic: '100', n: '100 часов', d: 'настоящий меломан', v: h, max: 100, g: '#ffd23c,#a84a12' },
-    { ic: '7×', n: 'Неделя подряд', d: 'музыка 7 дней без перерыва', v: best, max: 7, g: '#ffb347,#ff3c6e' },
-    { ic: '30×', n: 'Месяц подряд', d: '30 дней без перерыва', v: best, max: 30, g: '#ff6a3d,#7a1236' },
-    { ic: '3AM', n: 'Ночной слушатель', d: '2 часа музыки после полуночи', v: night / 3600e3, max: 2, g: '#3ce0ff,#1b3a8a' },
-    { ic: '♥', n: '100 лайков', d: 'сотня любимых треков', v: likes, max: 100, g: '#ff5a8a,#7a1236' },
-    { ic: '500', n: '500 лайков', d: 'библиотека мечты', v: likes, max: 500, g: '#c63cff,#4a1280' },
-    { ic: '∞', n: 'Исследователь', d: '100 разных артистов', v: nArt, max: 100, g: '#b8ff3c,#1f6b2e' },
+    ...(me && CROWN[me] ? [{ id: 'crown', cat: 'Особые', crown: 1, ic: '♛', n: CROWN[me], d: 'корона видна друзьям', v: 1, max: 1, g: '#ffe27a,#b8741a' }] : []),
+    { id: 'beta', cat: 'Особые', ic: 'β', n: 'Бета-тестер', d: 'был с FLEAM ещё в бете', v: 1, max: 1, g: '#bad65c,#2f5a12' },
+    { id: 'h10', cat: 'Музыка', ic: '★', n: '10 часов музыки', d: 'первые десять часов во FLEAM', v: h, max: 10, g: '#ffffff,#8a8a8a' },
+    { id: 'h100', cat: 'Музыка', ic: '100', n: '100 часов', d: 'настоящий меломан', v: h, max: 100, g: '#ffd23c,#a84a12' },
+    { id: 'h500', cat: 'Музыка', ic: '500', n: '500 часов', d: 'музыка — это жизнь', v: h, max: 500, g: '#ff9a3c,#7a2a12' },
+    { id: 't1000', cat: 'Музыка', ic: '1K', n: 'Тысяча треков', d: '1000 прослушанных треков', v: nTr, max: 1000, g: '#7fd2ea,#1b4a8a' },
+    { id: 'night', cat: 'Музыка', ic: '3AM', n: 'Ночной слушатель', d: '2 часа музыки после полуночи', v: night / 3600e3, max: 2, g: '#3ce0ff,#1b3a8a' },
+    { id: 'art', cat: 'Музыка', ic: '∞', n: 'Исследователь', d: '100 разных артистов', v: nArt, max: 100, g: '#b8ff3c,#1f6b2e' },
+    { id: 's7', cat: 'Серии', ic: '7×', n: 'Неделя подряд', d: 'музыка 7 дней без перерыва', v: best, max: 7, g: '#ffb347,#ff3c6e' },
+    { id: 's30', cat: 'Серии', ic: '30×', n: 'Месяц подряд', d: '30 дней без перерыва', v: best, max: 30, g: '#ff6a3d,#7a1236' },
+    { id: 's100', cat: 'Серии', ic: '100×', n: 'Сто дней', d: '100 дней без перерыва', v: best, max: 100, g: '#ff3c8a,#4a0c3a' },
+    { id: 'l100', cat: 'Лайки', ic: '♥', n: '100 лайков', d: 'сотня любимых треков', v: likes, max: 100, g: '#ff5a8a,#7a1236' },
+    { id: 'l500', cat: 'Лайки', ic: '♥♥', n: '500 лайков', d: 'библиотека мечты', v: likes, max: 500, g: '#c63cff,#4a1280' },
+    { id: 'f1', cat: 'Друзья и комнаты', ic: '🤝', n: 'Первый друг', d: 'добавь друга во FLEAM', v: nFr, max: 1, g: '#8fdcb5,#1f5a4a' },
+    { id: 'f5', cat: 'Друзья и комнаты', ic: '5', n: 'Своя компания', d: '5 друзей во FLEAM', v: nFr, max: 5, g: '#5f8be6,#1b2a6a' },
+    { id: 'host', cat: 'Друзья и комнаты', ic: '♛', n: 'Хозяин вечеринки', d: 'создай 3 комнаты', v: A.rooms || 0, max: 3, g: '#f1d36d,#8a5a12' },
+    { id: 'guest', cat: 'Друзья и комнаты', ic: '♪', n: 'Тусовщик', d: 'зайди в 5 комнат друзей', v: A.joins || 0, max: 5, g: '#f2a0c8,#6a1a4a' },
+    { id: 'dj', cat: 'Друзья и комнаты', ic: 'DJ', n: 'Диджей', d: 'добавь 10 треков в комнаты', v: A.dj || 0, max: 10, g: '#b7a4ee,#3a2a7a' },
+    { id: 'chat', cat: 'Друзья и комнаты', ic: '💬', n: 'Душа компании', d: '50 сообщений в чатах комнат', v: A.msgs || 0, max: 50, g: '#f4a273,#7a3a12' },
   ];
   return { h, likes, nArt, nTr, cur, best, arts, B, first };
 }
@@ -2088,105 +2102,381 @@ function applyZoom() { const z = S.set.zoom || 1; if (PW.zoom) PW.zoom(z); else 
 const JAM = { on: false, role: null, id: null, poll: null, beat: null, last: null, seen: new Set(), guests: new Map(), lastPush: 0 };
 const JAM_FILE = 'rythm-jam.json';
 const jamTrack = t => t && (t.src === 'sc' || t.src === 'yt' || t.src === 'sp') ? slim(t) : null;
+/* ======================= 3.6.5: ДРУЗЬЯ, КОМНАТЫ, ДОСТИЖЕНИЯ — всё через GitHub, без своего сервера =======================
+   Профиль: публичная заметка (gist) fleam-profile.json — в сети ли, что играет, значки, корона.
+   Заявки, ответы и приглашения — комментарии к профилю друга (автора подтверждает сам GitHub, подделать нельзя).
+   Комната: закрытая заметка ведущего; гости пишут комментарии (чат, предложения, управление), ведущий собирает их в общее состояние. */
+const SOCF = 'fleam-profile.json';
+const CROWN = { whyrytm: 'Создатель FLEAM' };
+/* приватность: публичный «почтовый ящик» содержит только ключ шифрования (по нему находят, что у тебя есть FLEAM).
+   Всё остальное — в закрытой заметке, её номер получают только друзья, и то зашифрованным (ECDH + AES-GCM). */
+const b64 = u8 => btoa(String.fromCharCode(...new Uint8Array(u8))), unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const CK = { alg: { name: 'ECDH', namedCurve: 'P-256' } };
+async function ckEnsure() {
+  if (CK.priv) return; let k = ls.get('pw_ck', null);
+  if (!k) { const kp = await crypto.subtle.generateKey(CK.alg, true, ['deriveKey']); k = { pub: await crypto.subtle.exportKey('jwk', kp.publicKey), priv: await crypto.subtle.exportKey('jwk', kp.privateKey) }; ls.set('pw_ck', k); }
+  CK.pubJwk = { kty: k.pub.kty, crv: k.pub.crv, x: k.pub.x, y: k.pub.y }; CK.priv = await crypto.subtle.importKey('jwk', k.priv, CK.alg, false, ['deriveKey']);
+}
+async function ckShared(pubJwk) { const pub = await crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', x: pubJwk.x, y: pubJwk.y }, CK.alg, false, []); return crypto.subtle.deriveKey({ name: 'ECDH', public: pub }, CK.priv, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']); }
+async function ckSeal(pubJwk, obj) { const key = await ckShared(pubJwk), iv = crypto.getRandomValues(new Uint8Array(12)); return { iv: b64(iv), d: b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(obj)))) }; }
+async function ckOpen(pubJwk, box) { try { const key = await ckShared(pubJwk); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(box.iv) }, key, unb64(box.d)))); } catch { return null; } }
+const SOC = { seenIds: ls.get('pw_sseen', []), sid: ls.get('pw_sgid', null), pubs: ls.get('pw_fpubs', {}), gid: ls.get('pw_pgid', null), fr: ls.get('pw_friends', {}), req: ls.get('pw_freq', { in: {}, out: {} }), inv: [], gids: ls.get('pw_fgids', {}), seen: new Set(), started: false, pubAt: 0, pubKey: '', frAt: 0, found: null, q: '' };
+const socSave = () => { ls.set('pw_friends', SOC.fr); ls.set('pw_freq', SOC.req); ls.set('pw_fgids', SOC.gids); ls.set('pw_fpubs', SOC.pubs); };
+const SOCS = 'fleam-status.json';
+const isOnline = d => !!(d && d.at && Date.now() - d.at < 3 * 60e3);
+const agoTxt = at => { if (!at) return 'не в сети'; const m = Math.round((Date.now() - at) / 60e3); return m < 60 ? `был(а) ${m} мин назад` : m < 1440 ? `был(а) ${Math.round(m / 60)} ч назад` : `был(а) ${Math.round(m / 1440)} дн назад`; };
+const socLogin = () => S.gh && S.gh.login;
+// чей это профиль FLEAM: ищем заметку с файлом fleam-profile.json у пользователя GitHub
+async function socFindGid(login, fresh) {
+  if (!fresh && SOC.gids[login]) return SOC.gids[login];
+  const r = await PW.gh('GET', `/users/${encodeURIComponent(login)}/gists?per_page=100`);
+  if (r.status !== 200 || !Array.isArray(r.data)) return null;
+  const g = r.data.find(x => x.files && x.files[SOCF]); if (!g) return null;
+  SOC.gids[login] = g.id; socSave(); return g.id;
+}
+async function socPub(login, fresh) {
+  if (!fresh && SOC.pubs[login]) return SOC.pubs[login];
+  const g = await socFindGid(login, fresh); if (!g) return null;
+  const r = await PW.gh('GET', '/gists/' + g); if (r.status !== 200 || !r.data.files || !r.data.files[SOCF]) return null;
+  let d; try { d = JSON.parse(r.data.files[SOCF].content); } catch { return null; }
+  if (!d.pub || !d.pub.x) return null; SOC.pubs[login] = d.pub; socSave(); return d.pub;
+}
+function socProfile() {
+  const D = profData(), me = socLogin();
+  const now = S.set.hideNow || !S.cur || !S.playing || S.cur.src === 'file' ? null : { title: String(S.cur.title || '').slice(0, 120), artist: String(S.cur.artist || '').slice(0, 80), cover: /^https:/.test(S.cur.cover || '') ? S.cur.cover : '' };
+  return { v: 1, app: 'FLEAM', login: me, name: (S.set.profName || me || '').slice(0, 40), avatar: S.gh && S.gh.avatar || '', at: Date.now(), ver: S.cfg && S.cfg.version || '', now,
+    crown: CROWN[me] || '', badges: D.B.filter(b => b.v >= b.max).map(b => b.id), h: Math.round(D.h), tracks: D.nTr, friends: Object.keys(SOC.fr).slice(0, 200) };
+}
+async function socEnsure() {
+  await ckEnsure();
+  const box = JSON.stringify({ app: 'FLEAM', v: 2, pub: CK.pubJwk });
+  if (SOC.gid) { const r = await PW.gh('GET', '/gists/' + SOC.gid); if (!(r.status === 200 && r.data.files && r.data.files[SOCF])) SOC.gid = null; else if (r.data.files[SOCF].content !== box) await PW.gh('PATCH', '/gists/' + SOC.gid, { files: { [SOCF]: { content: box } } }); }
+  if (!SOC.gid) {
+    const own = await PW.gh('GET', '/gists?per_page=100');
+    const g = own.status === 200 && Array.isArray(own.data) ? own.data.find(x => x.files && x.files[SOCF] && x.public) : null;
+    if (g) { SOC.gid = g.id; await PW.gh('PATCH', '/gists/' + g.id, { files: { [SOCF]: { content: box } } }); }
+    else { const r = await PW.gh('POST', '/gists', { description: 'FLEAM', public: true, files: { [SOCF]: { content: box } } }); if (r.status !== 201) return null; SOC.gid = r.data.id; }
+  }
+  if (SOC.sid) { const r = await PW.gh('GET', '/gists/' + SOC.sid); if (!(r.status === 200 && r.data.files && r.data.files[SOCS])) SOC.sid = null; }
+  if (!SOC.sid) { const r = await PW.gh('POST', '/gists', { description: 'FLEAM', public: false, files: { [SOCS]: { content: JSON.stringify(socProfile()) } } }); if (r.status !== 201) return null; SOC.sid = r.data.id; }
+  ls.set('pw_pgid', SOC.gid); ls.set('pw_sgid', SOC.sid); return SOC.gid;
+}
+async function socPublish(force) {
+  if (!SOC.sid) return;
+  const p = socProfile(), key = JSON.stringify([p.now, p.badges, p.friends, p.name, p.crown]);
+  if (!force && key === SOC.pubKey && Date.now() - SOC.pubAt < 60e3) return;    // раз в минуту — «в сети»; смена трека — сразу (не чаще 15 с)
+  if (!force && key !== SOC.pubKey && Date.now() - SOC.pubAt < 15e3) return;
+  SOC.pubAt = Date.now(); SOC.pubKey = key;
+  await PW.gh('PATCH', '/gists/' + SOC.sid, { files: { [SOCS]: { content: JSON.stringify(p) } } });
+}
+const socSay = async (login, msg, secret) => {
+  const g = await socFindGid(login); if (!g) return false;
+  const body = { app: 'FLEAM', ...msg, pub: CK.pubJwk };
+  if (secret) { const pub = await socPub(login); if (!pub) return false; body.box = await ckSeal(pub, secret); }
+  const r = await PW.gh('POST', `/gists/${g}/comments`, { body: JSON.stringify(body) }); return r.status === 201;
+};
+// входящие: заявки, ответы, приглашения (комментарии к моему профилю)
+async function socPoll() {
+  if (!SOC.gid) return;
+  const r = await PW.gh('GET', `/gists/${SOC.gid}/comments?per_page=100`); if (r.status !== 200 || !Array.isArray(r.data)) return;
+  let ch = false;
+  for (const c of r.data) {
+    if (SOC.seen.has(c.id)) continue; SOC.seen.add(c.id);
+    const from = c.user && c.user.login, ava = c.user && c.user.avatar_url || ''; if (!from || from === socLogin()) continue;
+    let m; try { m = JSON.parse(c.body); } catch { m = null; }
+    if (m && m.app === 'FLEAM') {
+      const sec = m.box && m.pub && m.pub.x ? await ckOpen(m.pub, m.box) : null;   // открыть может только адресат
+      if (m.pub && m.pub.x) SOC.pubs[from] = m.pub;
+      if (sec && sec.sid && (SOC.fr[from] || m.t === 'fok' || m.t === 'freq')) { if (SOC.fr[from]) SOC.fr[from].sid = sec.sid; else (SOC.req.in[from] || (SOC.req.in[from] = {})).sid = sec.sid; }
+      if (m.t === 'freq') {
+        if (SOC.fr[from]) socSay(from, { t: 'fok' }, { sid: SOC.sid });
+        else if (SOC.req.out[from]) { await socAccept(from, ava, true); }          // встречные заявки — сразу друзья
+        else { SOC.req.in[from] = { ...(SOC.req.in[from] || {}), at: Date.parse(c.created_at) || Date.now(), avatar: ava }; toast('👋 ' + from + ' хочет добавить тебя в друзья', true); }
+      }
+      if (m.t === 'fok' && SOC.req.out[from]) { delete SOC.req.out[from]; SOC.fr[from] = { avatar: ava, since: Date.now(), sid: sec && sec.sid }; toast('🤝 ' + from + ' теперь в друзьях', true); achBump('friendsMax', Object.keys(SOC.fr).length, true); socPublish(true); }
+      if (m.t === 'deny') delete SOC.req.out[from];
+      if (m.t === 'unf') { delete SOC.fr[from]; delete SOC.req.out[from]; }
+      if (m.t === 'inv' && SOC.fr[from] && sec && sec.room) { SOC.inv = SOC.inv.filter(x => x.from !== from); SOC.inv.push({ from, avatar: ava, room: String(sec.room).replace(/[^0-9a-f]/gi, ''), name: String(sec.name || 'Комната').slice(0, 60), at: Date.now() }); socInvitePop(SOC.inv[SOC.inv.length - 1]); }
+      ch = true;
+    }
+    PW.gh('DELETE', `/gists/${SOC.gid}/comments/${c.id}`);                        // разобрали — убираем (профиль публичный)
+  }
+  SOC.seenIds = [...SOC.seen].slice(-400); ls.set('pw_sseen', SOC.seenIds);   // разобранное не повторяем после перезапуска
+  if (ch) { socSave(); if (S.page === 'friends') renderFriends(); }
+}
+async function socRefreshFriends() {
+  for (const l of Object.keys(SOC.fr)) {
+    const sid = SOC.fr[l].sid; if (!sid) continue;                                   // номер закрытого статуса друг прислал при дружбе
+    const r = await PW.gh('GET', '/gists/' + sid);
+    if (r.status !== 200 || !r.data.files || !r.data.files[SOCS]) continue;
+    let d; try { d = JSON.parse(r.data.files[SOCS].content); } catch { continue; }
+    SOC.fr[l] = { ...SOC.fr[l], data: d, avatar: d.avatar || SOC.fr[l].avatar };
+  }
+  SOC.frAt = Date.now(); socSave(); if (S.page === 'friends') renderFriends();
+}
+async function socRequest(login) {
+  login = String(login || '').trim().replace(/^@/, ''); if (!login) return;
+  if (login.toLowerCase() === (socLogin() || '').toLowerCase()) return toast('Это ты 🙂', true);
+  if (SOC.fr[login]) return toast('Уже в друзьях', true);
+  if (SOC.req.in[login]) return socAccept(login, SOC.req.in[login].avatar);
+  const ok = await socSay(login, { t: 'freq' }, { sid: SOC.sid });
+  if (!ok) return toast(`У ${login} ещё нет FLEAM — скинь ему ссылку на сайт`, true);
+  SOC.req.out[login] = { at: Date.now() }; socSave(); toast('Заявка отправлена', true); if (S.page === 'friends') renderFriends();
+}
+async function socAccept(login, ava, quiet) {
+  const sid = (SOC.req.in[login] || {}).sid || (SOC.fr[login] || {}).sid;
+  delete SOC.req.in[login]; delete SOC.req.out[login]; SOC.fr[login] = { avatar: ava || '', since: Date.now(), sid }; socSave();
+  await socSay(login, { t: 'fok' }, { sid: SOC.sid }); if (!quiet) toast('🤝 ' + login + ' теперь в друзьях', true); else toast('🤝 ' + login + ' теперь в друзьях', true);
+  achBump('friendsMax', Object.keys(SOC.fr).length, true); socPublish(true); socRefreshFriends();
+}
+async function socDeny(login) { delete SOC.req.in[login]; socSave(); socSay(login, { t: 'deny' }); renderFriends(); }
+async function socRemove(login) { if (!confirm(`Убрать ${login} из друзей?`)) return; delete SOC.fr[login]; socSave(); socSay(login, { t: 'unf' }); socPublish(true); renderFriends(); }
+async function socInvite(login) {
+  if (!JAM.on || JAM.role !== 'host') return toast('Сначала создай комнату', true);
+  const ok = await socSay(login, { t: 'inv' }, { room: JAM.id, name: JAM.name || 'Комната' });
+  toast(ok ? '📨 Приглашение отправлено ' + login : 'Не получилось отправить приглашение', true);
+}
+function socInvitePop(iv) {
+  if (!iv) return;
+  modal(`<h3>Тебя зовут в комнату</h3><div class="fr-inv"><img src="${esc(iv.avatar || 'img/cover.svg')}" alt=""><div><b>${esc(iv.from)}</b><small>приглашает в «${esc(iv.name)}»</small></div></div>
+    <div class="btns"><button class="btn sm" id="ivGo">Войти в комнату</button><button class="btn ghost sm" id="ivNo">Не сейчас</button></div>`);
+  $('ivGo').onclick = () => { closeModal(); SOC.inv = SOC.inv.filter(x => x !== iv); if (JAM.on) jamLeave(true); jamJoin(iv.room); go('jam'); };
+  $('ivNo').onclick = () => { closeModal(); };
+}
+async function socSearch(q) {
+  q = String(q || '').trim().replace(/^@/, ''); SOC.q = q; if (!q) { SOC.found = null; return renderFriends(); }
+  SOC.found = 'busy'; renderFriends();
+  const out = new Map();
+  const ex = await PW.gh('GET', '/users/' + encodeURIComponent(q)); if (ex.status === 200 && ex.data && ex.data.login) out.set(ex.data.login, { login: ex.data.login, avatar: ex.data.avatar_url });
+  const s = await PW.gh('GET', `/search/users?q=${encodeURIComponent(q + ' in:login')}&per_page=8`);
+  if (s.status === 200 && s.data && Array.isArray(s.data.items)) for (const u of s.data.items) if (!out.has(u.login)) out.set(u.login, { login: u.login, avatar: u.avatar_url });
+  const list = [...out.values()].filter(u => u.login !== socLogin()).slice(0, 8);
+  await Promise.all(list.map(async u => { u.fleam = !!(await socPub(u.login, true)); }));
+  list.sort((a, b) => (b.fleam - a.fleam) || (a.login.toLowerCase() === q.toLowerCase() ? -1 : 0));
+  if (SOC.q === q) { SOC.found = list; renderFriends(); }
+}
+async function socStart() {
+  if (SOC.started || !socLogin()) return; SOC.started = true;
+  if (!await socEnsure()) { SOC.started = false; return; }
+  await socPublish(true); socPoll(); socRefreshFriends();
+  setInterval(() => { if (socLogin()) socPublish(); }, 20e3);
+  setInterval(() => { if (socLogin()) socPoll(); }, 20e3);
+  setInterval(() => { if (socLogin() && (S.page === 'friends' || Date.now() - SOC.frAt > 120e3)) socRefreshFriends(); }, 30e3);
+}
+SOC.seenIds.forEach(id => SOC.seen.add(id));
+setInterval(() => { if (socLogin() && !SOC.started) socStart(); }, 3000);
+
+/* ---- страница «Друзья» ---- */
+function frBadges(d) {
+  const all = achList(); const ids = (d && d.badges) || [];
+  return ids.map(id => all.find(b => b.id === id)).filter(Boolean).slice(-5).map(b => `<i class="fr-bd" title="${esc(b.n)}" style="--g1:${b.g.split(',')[0]};--g2:${b.g.split(',')[1]}">${b.ic}</i>`).join('');
+}
+const crownSvg = '<svg class="crown" viewBox="0 0 24 24"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" fill="currentColor"/></svg>';
+function renderFriends() {
+  const el = P('friends'); if (!el) return;
+  if (!S.gh) { el.innerHTML = `<h1>Друзья</h1><p class="sub">Добавляй друзей, смотри, кто что слушает, и зови в комнату.</p><div class="empty">Для друзей нужен вход в GitHub — <a id="frGh" style="text-decoration:underline;cursor:pointer">войти</a>.</div>`; $('frGh').onclick = ghLogin; return; }
+  const fr = Object.entries(SOC.fr).sort((a, b) => (isOnline(b[1].data) - isOnline(a[1].data)) || a[0].localeCompare(b[0]));
+  const inq = Object.entries(SOC.req.in), outq = Object.keys(SOC.req.out), host = JAM.on && JAM.role === 'host';
+  const card = (l, f) => { const d = f.data || {}, on = isOnline(d);
+    return `<div class="fr-c ${on ? 'on' : ''}"><div class="fr-av"><img src="${esc(f.avatar || d.avatar || 'img/cover.svg')}" alt=""><i></i></div>
+      <div class="fr-m"><b class="nt">${esc(d.name || l)}${d.crown ? ` <span class="fr-cr" title="${esc(d.crown)}">${crownSvg}</span>` : ''}</b><small class="nt">@${esc(l)}</small>
+        <p class="nt fr-now">${on && d.now ? `<img src="img/ic/g-play.svg" alt="">${esc(d.now.title)} — ${esc(d.now.artist)}` : on ? 'в сети' : agoTxt(d.at)}</p><div class="fr-bds">${frBadges(d)}</div></div>
+      <div class="fr-a">${host ? `<button class="btn sm" data-inv="${esc(l)}">Позвать</button>` : ''}<button class="ic fr-x" data-rm="${esc(l)}" title="Убрать из друзей">✕</button></div></div>`; };
+  const found = SOC.found === 'busy' ? '<p class="sub">Ищу…</p>' : Array.isArray(SOC.found) ? (SOC.found.length ? SOC.found.map(u => `<div class="fr-c fr-s"><div class="fr-av"><img src="${esc(u.avatar)}" alt=""></div><div class="fr-m"><b class="nt">${esc(u.login)}</b><small>${u.fleam ? 'есть FLEAM' : 'пока без FLEAM'}</small></div>
+      <div class="fr-a">${SOC.fr[u.login] ? '<span class="fr-tag">в друзьях</span>' : SOC.req.out[u.login] ? '<span class="fr-tag">заявка отправлена</span>' : u.fleam ? `<button class="btn sm" data-add="${esc(u.login)}">Добавить</button>` : '<span class="fr-tag">пригласи на сайт</span>'}</div></div>`).join('') : '<p class="sub">Никого не нашёл</p>') : '';
+  el.innerHTML = `<h1>Друзья</h1><p class="sub">Ищи по нику GitHub, добавляй в друзья, смотри, кто что слушает, и зови в комнату.</p>
+    <div class="fr-search"><img src="img/ic/g-search.svg" alt=""><input id="frQ" placeholder="ник на GitHub" spellcheck="false" value="${esc(SOC.q)}"><button class="btn sm" id="frGo">Найти</button></div>
+    <label class="jm-sw fr-priv"><input type="checkbox" id="frNow" ${S.set.hideNow ? '' : 'checked'}><span class="jm-t"></span><div><b>Показывать друзьям, что я слушаю</b><small>видят только друзья — всё зашифровано</small></div></label>
+    <div class="fr-list">${found}</div>
+    ${inq.length ? `<h2 class="pf-h">Заявки в друзья <small>${inq.length}</small></h2><div class="fr-list">${inq.map(([l, x]) => `<div class="fr-c"><div class="fr-av"><img src="${esc(x.avatar || 'img/cover.svg')}" alt=""></div><div class="fr-m"><b>${esc(l)}</b><small>хочет дружить</small></div><div class="fr-a"><button class="btn sm" data-ok="${esc(l)}">Принять</button><button class="btn ghost sm" data-no="${esc(l)}">Отклонить</button></div></div>`).join('')}</div>` : ''}
+    ${SOC.inv.length ? `<h2 class="pf-h">Приглашения</h2><div class="fr-list">${SOC.inv.map((iv, i) => `<div class="fr-c"><div class="fr-av"><img src="${esc(iv.avatar || 'img/cover.svg')}" alt=""></div><div class="fr-m"><b>${esc(iv.from)}</b><small>зовёт в «${esc(iv.name)}»</small></div><div class="fr-a"><button class="btn sm" data-iv="${i}">Войти</button></div></div>`).join('')}</div>` : ''}
+    <h2 class="pf-h">Мои друзья <small>${fr.filter(([, f]) => isOnline(f.data)).length} в сети · ${fr.length} всего</small></h2>
+    <div class="fr-list">${fr.length ? fr.map(([l, f]) => card(l, f)).join('') : '<div class="empty">Пока никого. Найди друга по нику GitHub — ему тоже нужен FLEAM.</div>'}</div>
+    ${outq.length ? `<h2 class="pf-h">Ждут ответа</h2><p class="sub">${outq.map(esc).join(', ')}</p>` : ''}
+    ${host ? '' : '<p class="sub fr-tip">Чтобы позвать друзей, создай комнату во вкладке «Комната».</p>'}`;
+  $('frNow').onchange = e => { S.set.hideNow = !e.target.checked; saveSet(); socPublish(true); };
+  const q = $('frQ'); $('frGo').onclick = () => socSearch(q.value); q.onkeydown = e => { if (e.key === 'Enter') socSearch(q.value); };
+  el.querySelectorAll('[data-add]').forEach(b => b.onclick = () => socRequest(b.dataset.add));
+  el.querySelectorAll('[data-ok]').forEach(b => b.onclick = () => socAccept(b.dataset.ok, (SOC.req.in[b.dataset.ok] || {}).avatar).then(renderFriends));
+  el.querySelectorAll('[data-no]').forEach(b => b.onclick = () => socDeny(b.dataset.no));
+  el.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => socRemove(b.dataset.rm));
+  el.querySelectorAll('[data-inv]').forEach(b => b.onclick = () => socInvite(b.dataset.inv));
+  el.querySelectorAll('[data-iv]').forEach(b => b.onclick = () => socInvitePop(SOC.inv[+b.dataset.iv]));
+}
+
+/* ---- достижения ---- */
+const achC = () => S.lib.ach || (S.lib.ach = {});
+function achBump(k, v, max) { const a = achC(); const old = a[k] || 0; a[k] = max ? Math.max(old, v) : old + (v || 1); if (a[k] !== old) { const before = achList().filter(b => b.v >= b.max).length; saveLib(); const after = achList().filter(b => b.v >= b.max); if (after.length > before) { const nb = after[after.length - 1]; toast('🏆 Новое достижение: ' + nb.n, true); } } }
+function achList() { return profData().B; }
+function renderAch() {
+  const el = P('ach'); if (!el) return; const B = achList(), got = B.filter(b => b.v >= b.max).length, pc = Math.round(got / B.length * 100);
+  const cats = [...new Set(B.map(b => b.cat))];
+  el.innerHTML = `<div class="ach-top"><div class="ach-ring" style="--p:${pc}"><b>${got}</b><small>из ${B.length}</small></div><div><h1>Достижения</h1><p class="sub">Слушай, зови друзей, устраивай комнаты — значки видят твои друзья.</p></div></div>
+    ${cats.map(c => `<h2 class="pf-h">${esc(c)} <small>${B.filter(b => b.cat === c && b.v >= b.max).length} из ${B.filter(b => b.cat === c).length}</small></h2>
+      <div class="pf-badges">${B.filter(b => b.cat === c).map((b, i) => { const ok = b.v >= b.max, p = Math.min(100, b.v / b.max * 100); return `<div class="pf-b ${ok ? 'ok' : ''} ${b.crown ? 'crowned' : ''}" style="--g1:${b.g.split(',')[0]};--g2:${b.g.split(',')[1]};animation-delay:${i * 40}ms"><div class="pf-bi">${b.ic}</div><b>${esc(b.n)}</b><small>${esc(b.d)}</small>${ok ? '<em>получен</em>' : `<div class="pf-bp"><i style="width:${p}%"></i></div><small class="pf-bn">${Math.floor(Math.min(b.v, b.max))} / ${b.max}</small>`}</div>`; }).join('')}</div>`).join('')}`;
+}
+
+/* ---- комнаты (джем 2.0): название, права гостей, очередь «кто добавил», чат, участники ---- */
+const jamT = t => { const s = jamTrack(t); return s ? { ...s, ...(t.by ? { by: String(t.by).slice(0, 40) } : {}) } : null; };
+Object.assign(JAM, { name: '', perms: { add: true, edit: false, ctl: false }, chat: [], members: new Map(), tab: 'q', pend: [] });
 async function jamPush(force) {
   if (!JAM.on || JAM.role !== 'host') return;
   const now = Date.now(); if (!force && now - JAM.lastPush < 1500) return; JAM.lastPush = now;
-  const st = { v: 1, host: S.gh.login, track: jamTrack(S.cur), playing: S.playing, pos: S.pos, at: now, next: S.queue.slice(S.qi + 1, S.qi + 6).map(jamTrack).filter(Boolean) };
+  const st = { v: 2, host: S.gh.login, hostAva: S.gh.avatar || '', name: JAM.name, perms: JAM.perms, track: jamT(S.cur), playing: S.playing, pos: S.pos, at: now,
+    next: S.queue.slice(S.qi + 1, S.qi + 41).map(jamT).filter(Boolean), members: [...JAM.members].map(([l, m]) => ({ l, a: m.a || '' })), chat: JAM.chat.slice(-80) };
   await PW.gh('PATCH', '/gists/' + JAM.id, { files: { [JAM_FILE]: { content: JSON.stringify(st) } } });
 }
-async function jamCreate() {
-  if (!S.gh) return toast('Для джема войди в GitHub (страница «Аккаунты»)', true);
-  const r = await PW.gh('POST', '/gists', { description: 'FLEAM jam — комната для совместного прослушивания', public: false, files: { [JAM_FILE]: { content: '{}' } } });
+function jamCreate() {
+  if (!S.gh) return toast('Для комнаты войди в GitHub (страница «Аккаунты»)', true);
+  const sw = (id, on, t, d) => `<label class="jm-sw"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}><span class="jm-t"></span><div><b>${t}</b><small>${d}</small></div></label>`;
+  modal(`<h3>Новая комната</h3><p class="sub">Друзья услышат то же, что и ты, и смогут писать в чат.</p>
+    <label class="jm-l">Название комнаты</label><input id="jmName" maxlength="40" value="${esc('Комната ' + S.gh.login)}" spellcheck="false">
+    <label class="jm-l">Что могут гости</label>${sw('jmAdd', true, 'Добавлять треки', 'в общую очередь')}${sw('jmEdit', false, 'Менять порядок и удалять', 'треки в очереди')}${sw('jmCtl', false, 'Управлять плеером', 'пауза, следующий, предыдущий')}
+    <div class="btns"><button class="btn" id="jmGo">Создать комнату</button><button class="btn ghost" id="jmX">Отмена</button></div>`);
+  $('jmX').onclick = closeModal;
+  $('jmGo').onclick = () => { const o = { name: $('jmName').value.trim().slice(0, 40) || 'Комната', perms: { add: $('jmAdd').checked, edit: $('jmEdit').checked, ctl: $('jmCtl').checked } }; closeModal(); jamOpen(o); };
+}
+async function jamOpen(o) {
+  const r = await PW.gh('POST', '/gists', { description: 'FLEAM — комната «' + o.name + '»', public: false, files: { [JAM_FILE]: { content: '{}' } } });
   if (r.status !== 201) {
     const msg = (r.data && r.data.message) || String(r.status);
-    if (r.status === 403 || r.status === 404 || /personal access token|not accessible/i.test(msg)) {
-      toast('У токена GitHub нет доступа к Gist — войди заново с новым токеном', true);
-      return ghLogin();
-    }
+    if (r.status === 403 || r.status === 404 || /personal access token|not accessible/i.test(msg)) { toast('У токена GitHub нет доступа к Gist — войди заново с новым токеном', true); return ghLogin(); }
     return toast('GitHub не создал комнату: ' + msg, true);
   }
-  Object.assign(JAM, { on: true, role: 'host', id: r.data.id, seen: new Set(), guests: new Map(), since: Date.now() });
+  Object.assign(JAM, { on: true, role: 'host', id: r.data.id, seen: new Set(), guests: new Map(), members: new Map(), chat: [], since: Date.now(), name: o.name, perms: o.perms, tab: 'q' });
   await jamPush(true);
-  JAM.beat = setInterval(() => jamPush(true), 15000);           // раз в 15 с — сверка позиции
-  JAM.poll = setInterval(jamHostPoll, 6000);                      // заявки друзей
-  ls.set('pw_jam', { role: 'host', id: JAM.id }); renderJam(); toast('Джем создан — отправь код друзьям', true);
+  JAM.beat = setInterval(() => jamPush(true), 15000); JAM.poll = setInterval(jamHostPoll, 3000);
+  ls.set('pw_jam', { role: 'host', id: JAM.id, name: JAM.name, perms: JAM.perms }); achBump('rooms'); renderJam(); toast('Комната создана — позови друзей', true);
 }
+// куда ставить предложенный трек: после уже предложенных, чтобы шли по очереди
+function jamInsert(t) { let j = S.qi + 1; while (S.queue[j] && S.queue[j].by) j++; S.queue.splice(Math.max(0, j), 0, { ...t }); if (S.qi < 0) loadAt(0, true); saveQueue(); renderQueue(); }
 async function jamHostPoll() {
   const r = await PW.gh('GET', `/gists/${JAM.id}/comments?per_page=100`);
-  if (r.status !== 200) return;
+  if (r.status !== 200 || !Array.isArray(r.data)) return;
+  let ch = false;
   for (const c of r.data) {
     if (JAM.seen.has(c.id)) continue; JAM.seen.add(c.id);
-    if (Date.parse(c.created_at) < (JAM.since || 0) - 10000) continue;   // старые (до перезапуска) — пропускаем
+    PW.gh('DELETE', `/gists/${JAM.id}/comments/${c.id}`);
+    if (Date.parse(c.created_at) < (JAM.since || 0) - 10000) continue;
     let m; try { m = JSON.parse(c.body); } catch { continue; }
-    const who = c.user && c.user.login || 'друг';
-    if (m.t === 'join') { JAM.guests.set(who, Date.now()); toast('👋 ' + who + ' в джеме', true); }
-    if (m.t === 'suggest' && m.track && ['sc', 'yt', 'sp'].includes(m.track.src)) { addToQueue({ ...m.track, by: who }, true); toast(`♫ ${who} предложил: ${m.track.title}`, true); }
-    if (m.t === 'leave') JAM.guests.delete(who);
-    PW.gh('DELETE', `/gists/${JAM.id}/comments/${c.id}`);      // обработали — убираем
+    const who = c.user && c.user.login || 'друг', ava = c.user && c.user.avatar_url || '';
+    if (m.t === 'join') { JAM.members.set(who, { a: ava, at: Date.now() }); JAM.guests.set(who, Date.now()); JAM.chat.push({ s: 1, x: who + ' зашёл в комнату', at: Date.now() }); toast('👋 ' + who + ' в комнате', true); ch = true; }
+    if (m.t === 'leave') { JAM.members.delete(who); JAM.guests.delete(who); JAM.chat.push({ s: 1, x: who + ' вышел', at: Date.now() }); ch = true; }
+    if (!JAM.members.has(who)) continue;                                           // команды — только от тех, кто в комнате
+    if (m.t === 'chat' && m.x) { JAM.chat.push({ u: who, a: ava, x: String(m.x).slice(0, 400), at: Date.now() }); ch = true; }
+    if (m.t === 'suggest' && m.track && ['sc', 'yt', 'sp'].includes(m.track.src) && JAM.perms.add) { jamInsert({ ...slim(m.track), by: who }); toast(`♫ ${who} добавил: ${m.track.title}`, true); ch = true; }
+    if (m.t === 'ctl' && JAM.perms.ctl) { if (m.a === 'toggle') toggle(); if (m.a === 'next') next(); if (m.a === 'prev') prev(); ch = true; }
+    if (m.t === 'q' && JAM.perms.edit) {
+      const i = S.qi + 1 + (+m.i | 0), it = S.queue[i];
+      if (it && keyOf(it) === m.k) { if (m.a === 'del') S.queue.splice(i, 1); if (m.a === 'up' && i > S.qi + 1) S.queue.splice(i - 1, 0, S.queue.splice(i, 1)[0]); if (m.a === 'down' && i < S.queue.length - 1) S.queue.splice(i + 1, 0, S.queue.splice(i, 1)[0]); saveQueue(); renderQueue(); ch = true; }
+    }
   }
-  if (S.page === 'jam') renderJam();
+  if (JAM.chat.length > 120) JAM.chat = JAM.chat.slice(-80);
+  if (ch) { await jamPush(true); if (S.page === 'jam') renderJam(); }
 }
 async function jamJoin(code) {
-  if (!S.gh) return toast('Для джема войди в GitHub (страница «Аккаунты»)', true);
+  if (!S.gh) return toast('Для комнаты войди в GitHub (страница «Аккаунты»)', true);
   const id = String(code || '').trim().replace(/^.*gist\.github\.com\/[^/]+\//, '').replace(/[^0-9a-f]/gi, '');
-  if (id.length < 20) return toast('Это не код джема', true);
+  if (id.length < 20) return toast('Это не код комнаты', true);
   const r = await PW.gh('GET', '/gists/' + id);
   if (r.status !== 200 || !r.data.files || !r.data.files[JAM_FILE]) return toast('Комната не найдена', true);
-  Object.assign(JAM, { on: true, role: 'guest', id, last: null, host: r.data.owner && r.data.owner.login });
-  PW.gh('POST', `/gists/${id}/comments`, { body: JSON.stringify({ t: 'join' }) });
-  JAM.poll = setInterval(jamGuestPoll, 4000); jamGuestPoll();
-  ls.set('pw_jam', { role: 'guest', id }); renderJam(); toast('Ты в джеме у ' + (JAM.host || 'друга'), true);
+  Object.assign(JAM, { on: true, role: 'guest', id, last: null, state: null, host: r.data.owner && r.data.owner.login, tab: 'q', pend: [] });
+  await PW.gh('POST', `/gists/${id}/comments`, { body: JSON.stringify({ t: 'join' }) });
+  JAM.poll = setInterval(jamGuestPoll, 3000); jamGuestPoll();
+  ls.set('pw_jam', { role: 'guest', id }); achBump('joins'); renderJam(); toast('Ты в комнате у ' + (JAM.host || 'друга'), true);
 }
-async function jamGuestPoll() {
-  const r = await PW.gh('GET', '/gists/' + JAM.id);
-  if (r.status === 404) { jamLeave(true); return toast('Джем закончился', true); }
-  if (r.status !== 200) return;
-  let st; try { st = JSON.parse(r.data.files[JAM_FILE].content); } catch { return; }
-  JAM.state = st;
-  if (!st.track) { if (S.page === 'jam') renderJam(); return; }
-  const want = st.pos + (st.playing ? (Date.now() - st.at) / 1000 : 0);
-  // 3.6.4: трек из Spotify у гостя превращается в найденный YouTube/SoundCloud — это тот же трек, не перезапускаем
-  const same = (a, b) => a && b && (keyOf(a) === keyOf(b) || (a.spId && a.spId === b.id) || (b.spId && b.spId === a.id) || (a.spId && a.spId === b.spId));
-  if (!same(S.cur, st.track)) {
-    S.queue = [st.track, ...(st.next || [])]; loadAt(0, st.playing);
-    setTimeout(() => S.engine && E[S.engine].seek(want + 1.5), 2500);
-  } else {
-    if (st.playing && !S.playing) E[S.engine].play();
-    if (!st.playing && S.playing) E[S.engine].pause();
-    if (st.playing && Math.abs(S.pos - want) > 4) E[S.engine].seek(want);
-  }
-  if (S.page === 'jam') renderJam();
+const jamSend = msg => PW.gh('POST', `/gists/${JAM.id}/comments`, { body: JSON.stringify(msg) });
+function jamSuggest(t) {
+  if (!JAM.on) return;
+  if (JAM.role === 'host') { jamInsert({ ...slim(t), by: S.gh.login }); jamPush(true); return toast('➕ В очереди комнаты', true); }
+  const st = JAM.state || {}; if (st.perms && !st.perms.add) return toast('Ведущий выключил добавление треков', true);
+  jamSend({ t: 'suggest', track: slim(t) }); achBump('dj'); toast('♫ Отправлено в комнату', true);
 }
-function jamSuggest(t) { if (!JAM.on) return; PW.gh('POST', `/gists/${JAM.id}/comments`, { body: JSON.stringify({ t: 'suggest', track: slim(t) }) }); toast('♫ Предложено хосту', true); }
+function jamChat(text) {
+  text = String(text || '').trim().slice(0, 400); if (!text || !JAM.on) return;
+  achBump('msgs');
+  if (JAM.role === 'host') { JAM.chat.push({ u: S.gh.login, a: S.gh.avatar || '', x: text, at: Date.now() }); jamPush(true); }
+  else { JAM.pend.push({ u: S.gh.login, a: S.gh.avatar || '', x: text, at: Date.now(), p: 1 }); jamSend({ t: 'chat', x: text }); }
+  renderJam(true);
+}
+function jamGuestCmd(m) { const st = JAM.state || {}; if (m.t === 'ctl' && !(st.perms && st.perms.ctl)) return toast('Плеером управляет ведущий', true); if (m.t === 'q' && !(st.perms && st.perms.edit)) return toast('Очередь меняет ведущий', true); jamSend(m); toast('Отправлено ведущему', true); }
 async function jamLeave(silent) {
   clearInterval(JAM.poll); clearInterval(JAM.beat);
   if (JAM.on && JAM.role === 'host') await PW.gh('DELETE', '/gists/' + JAM.id);
   else if (JAM.on && !silent) PW.gh('POST', `/gists/${JAM.id}/comments`, { body: JSON.stringify({ t: 'leave' }) });
-  Object.assign(JAM, { on: false, role: null, id: null, state: null }); ls.set('pw_jam', null);
+  Object.assign(JAM, { on: false, role: null, id: null, state: null, chat: [], pend: [], members: new Map(), guests: new Map() }); ls.set('pw_jam', null);
   if (S.page === 'jam') renderJam();
 }
-function renderJam() {
-  const el = P('jam');
+async function jamGuestPoll() {
+  const r = await PW.gh('GET', '/gists/' + JAM.id);
+  if (r.status === 404) { jamLeave(true); return toast('Комната закрыта', true); }
+  if (r.status !== 200) return;
+  let st; try { st = JSON.parse(r.data.files[JAM_FILE].content); } catch { return; }
+  const old = JSON.stringify([JAM.state && JAM.state.chat && JAM.state.chat.length, JAM.state && JAM.state.next, JAM.state && JAM.state.members, JAM.state && JAM.state.track && JAM.state.track.id, JAM.state && JAM.state.playing]);
+  JAM.state = st; JAM.name = st.name || JAM.name;
+  if (st.chat) JAM.pend = JAM.pend.filter(p => !st.chat.some(c => c.u === p.u && c.x === p.x && c.at >= p.at - 30e3));   // своё сообщение дошло — убираем черновик
+  if (st.track) {
+    const want = st.pos + (st.playing ? (Date.now() - st.at) / 1000 : 0);
+    const same = (a, b) => a && b && (keyOf(a) === keyOf(b) || (a.spId && a.spId === b.id) || (b.spId && b.spId === a.id) || (a.spId && a.spId === b.spId));
+    if (!same(S.cur, st.track)) { S.queue = [st.track, ...(st.next || [])]; loadAt(0, st.playing); setTimeout(() => S.engine && E[S.engine].seek(want + 1.5), 2500); }
+    else { if (st.playing && !S.playing) E[S.engine].play(); if (!st.playing && S.playing) E[S.engine].pause(); if (st.playing && Math.abs(S.pos - want) > 4) E[S.engine].seek(want); }
+  }
+  const now = JSON.stringify([st.chat && st.chat.length, st.next, st.members, st.track && st.track.id, st.playing]);
+  if (S.page === 'jam' && now !== old) renderJam(true);
+}
+function renderJam(keep) {
+  const el = P('jam'); if (!el) return;
   if (!JAM.on) {
-    el.innerHTML = `<h1>Джем</h1><p class="sub">Слушайте вместе: у всех играет одно и то же, друзья предлагают треки. Без серверов — комната живёт в твоём GitHub.</p>
-      ${S.gh ? '' : '<div class="empty">Для джема нужен вход в GitHub у тебя и у друзей — <a id="jGh" style="text-decoration:underline;cursor:pointer">войти</a>.</div>'}
-      <div class="accts"><div class="acard"><div class="acard-h"><img src="img/ic/b-users.svg" alt=""><div><b>Создать джем</b><small>ты ведущий</small></div></div><p>Включай музыку как обычно — друзья услышат то же самое. Их предложения попадут к тебе в очередь.</p><div class="btns"><button class="btn sm" id="jNew">Создать комнату</button></div></div>
-      <div class="acard"><div class="acard-h"><img src="img/ic/b-link.svg" alt=""><div><b>Подключиться</b><small>по коду друга</small></div></div><p>Вставь код, который прислал друг.</p><input id="jCode" placeholder="код джема" spellcheck="false"><div class="btns"><button class="btn sm" id="jJoin">Войти в джем</button></div></div></div>`;
+    el.innerHTML = `<h1>Комната</h1><p class="sub">Слушайте вместе: у всех играет одно и то же, общая очередь и чат. Без серверов — комната живёт в твоём GitHub.</p>
+      ${S.gh ? '' : '<div class="empty">Для комнаты нужен вход в GitHub у тебя и у друзей — <a id="jGh" style="text-decoration:underline;cursor:pointer">войти</a>.</div>'}
+      <div class="accts"><div class="acard"><div class="acard-h"><img src="img/ic/b-users.svg" alt=""><div><b>Создать комнату</b><small>ты ведущий</small></div></div><p>Выбери название и что могут гости. Друзей позовёшь из списка — или отправь им код.</p><div class="btns"><button class="btn sm" id="jNew">Создать комнату</button></div></div>
+      <div class="acard"><div class="acard-h"><img src="img/ic/b-link.svg" alt=""><div><b>Подключиться</b><small>по коду друга</small></div></div><p>Вставь код, который прислал друг, или прими приглашение во вкладке «Друзья».</p><input id="jCode" placeholder="код комнаты" spellcheck="false"><div class="btns"><button class="btn sm" id="jJoin">Войти</button></div></div></div>`;
     if ($('jGh')) $('jGh').onclick = ghLogin;
     $('jNew').onclick = jamCreate; $('jJoin').onclick = () => jamJoin($('jCode').value); $('jCode').onkeydown = e => { if (e.key === 'Enter') jamJoin(e.target.value); };
     return;
   }
-  const st = JAM.role === 'host' ? { track: jamTrack(S.cur), playing: S.playing } : (JAM.state || {});
-  const t = st.track;
-  el.innerHTML = `<h1>Джем <small class="live-dot">● в эфире</small></h1>
-    <div class="accts"><div class="acard on"><div class="acard-h"><img src="img/ic/b-users.svg" alt=""><div><b>${JAM.role === 'host' ? 'Ты ведущий' : 'Ведущий: ' + esc(JAM.host || '')}</b><small>${JAM.role === 'host' ? 'слушателей: ' + JAM.guests.size : 'ты слушаешь вместе с ним'}</small></div><i class="dot"></i></div>
-      ${JAM.role === 'host' ? `<p>Отправь друзьям этот код:</p><div class="code jcode" title="нажми, чтобы скопировать">${esc(JAM.id)}</div>${JAM.guests.size ? `<p>В комнате: ${[...JAM.guests.keys()].map(esc).join(', ')}</p>` : ''}` : '<p>Предлагай треки: «⋯» у любого трека → «Предложить в джем».</p>'}
-      <div class="btns"><button class="btn ghost sm" id="jEnd">${JAM.role === 'host' ? 'Завершить джем' : 'Выйти из джема'}</button></div></div>
-    <div class="acard"><div class="acard-h"><img src="img/ic/b-${st.playing ? 'play' : 'pause'}.svg" alt=""><div><b>Сейчас играет</b><small>${st.playing ? 'играет' : 'пауза'}</small></div></div>
-      ${t ? `<div class="jnow">${t.cover ? `<img src="${esc(t.cover)}" alt="">` : ''}<div><b class="nt">${esc(t.title)}</b><small class="nt">${esc(t.artist || '')}</small></div></div>` : '<p>Пока тишина — включи трек с YouTube или SoundCloud (свои mp3 в джем не передаются).</p>'}</div></div>`;
+  const host = JAM.role === 'host', me = S.gh && S.gh.login;
+  const st = host ? { name: JAM.name, perms: JAM.perms, host: me, hostAva: S.gh.avatar, track: jamT(S.cur), playing: S.playing, next: S.queue.slice(S.qi + 1, S.qi + 41).map(jamT).filter(Boolean), members: [...JAM.members].map(([l, m]) => ({ l, a: m.a })), chat: JAM.chat } : (JAM.state || {});
+  const perms = st.perms || {}, t = st.track, q = st.next || [], mem = st.members || [], chat = [...(st.chat || []), ...(host ? [] : JAM.pend)];
+  const canEdit = host || perms.edit, canCtl = host || perms.ctl;
+  const inp = $('jmMsg'), draft = inp ? inp.value : '', focus = inp && document.activeElement === inp, chatEl = el.querySelector('.jm-chat'), atBottom = !chatEl || chatEl.scrollHeight - chatEl.scrollTop - chatEl.clientHeight < 40;
+  const ava = (a, l) => `<img src="${esc(a || 'img/cover.svg')}" alt="" title="${esc(l || '')}">`;
+  const people = [{ l: st.host, a: st.hostAva, host: 1 }, ...mem.filter(m => m.l !== st.host)];
+  el.innerHTML = `<div class="jm">
+    <div class="jm-head"><div><h1 class="nt">${esc(st.name || 'Комната')}</h1><small>${host ? 'ты ведущий' : 'ведущий ' + esc(st.host || '')} · <span class="live-dot">● в эфире</span></small></div>
+      <div class="jm-avs">${people.slice(0, 5).map(p => ava(p.a, p.l)).join('')}<b>${people.length}</b></div>
+      <div class="btns">${host ? '<button class="btn sm" id="jmInv"><img class="bi" src="img/ic/g-users.svg" alt="">Пригласить</button>' : ''}<button class="btn ghost sm jm-end" id="jEnd">${host ? 'Завершить' : 'Выйти'}</button></div></div>
+    <div class="jm-now">${t ? `<img src="${esc(t.cover || 'img/cover.svg')}" alt=""><div class="jm-nt"><b class="nt">${esc(t.title)}</b><small class="nt">${esc(t.artist || '')}${t.by ? ' · добавил ' + esc(t.by) : ''}</small></div>` : '<div class="jm-nt"><b>Пока тишина</b><small>включи трек с YouTube, SoundCloud или Spotify</small></div>'}
+      ${canCtl ? `<div class="jm-ctl"><button class="ic" data-c="prev"><img src="img/ic/g-prev.svg" alt=""></button><button class="ic jm-pp" data-c="toggle"><img src="img/ic/g-${st.playing ? 'pause' : 'play'}.svg" alt=""></button><button class="ic" data-c="next"><img src="img/ic/g-next.svg" alt=""></button></div>` : `<i class="jm-st">${st.playing ? 'играет' : 'пауза'}</i>`}</div>
+    <div class="jm-tabs"><button data-tab="q" class="${JAM.tab === 'q' ? 'on' : ''}">Очередь <small>${q.length}</small></button><button data-tab="c" class="${JAM.tab === 'c' ? 'on' : ''}">Чат <small>${(st.chat || []).filter(c => !c.s).length}</small></button><button data-tab="m" class="${JAM.tab === 'm' ? 'on' : ''}">Участники <small>${people.length}</small></button></div>
+    <div class="jm-body">${JAM.tab === 'q' ? `<div class="jm-q">${q.length ? q.map((x, i) => `<div class="jm-r"><img src="${esc(x.cover || 'img/cover.svg')}" alt=""><div class="jm-nt"><b class="nt">${esc(x.title)}</b><small class="nt">${esc(x.artist || '')}</small></div><span class="jm-by"><img src="img/ic/g-user.svg" alt="">${esc(x.by || st.host || '')}</span>${canEdit ? `<div class="jm-qa"><button class="ic" data-q="up" data-i="${i}">↑</button><button class="ic" data-q="down" data-i="${i}">↓</button><button class="ic" data-q="del" data-i="${i}">✕</button></div>` : ''}</div>`).join('') : '<p class="sub">Очередь пустая</p>'}</div>
+        ${host || perms.add ? '<button class="btn ghost jm-add" id="jmAdd"><img class="bi" src="img/ic/g-plus.svg" alt="">Добавить треки</button><p class="sub jm-tip">Найди трек → «⋯» → «Добавить в комнату».</p>' : '<p class="sub jm-tip">Добавлять треки может только ведущий.</p>'}`
+      : JAM.tab === 'c' ? `<div class="jm-chat">${chat.length ? chat.map(c => c.s ? `<div class="jm-sys">${esc(c.x)}</div>` : `<div class="jm-msg ${c.u === me ? 'me' : ''} ${c.p ? 'pend' : ''}">${ava(c.a, c.u)}<div><b>${esc(c.u)} <small>${new Date(c.at).toTimeString().slice(0, 5)}</small></b><p>${esc(c.x)}</p></div></div>`).join('') : '<p class="sub">Сообщений пока нет — начни первым</p>'}</div>
+        <div class="jm-in"><input id="jmMsg" placeholder="Сообщение" maxlength="400" spellcheck="false"><button class="btn sm" id="jmSend">Отправить</button></div>`
+      : `<div class="jm-mem">${people.map(p => `<div class="jm-r">${ava(p.a, p.l)}<div class="jm-nt"><b>${esc(p.l || '')}${CROWN[p.l] ? ' <span class="fr-cr">' + crownSvg + '</span>' : ''}</b><small>${p.host ? 'ведущий' : 'гость'}</small></div></div>`).join('')}</div>
+        <p class="sub">Гости могут: ${[perms.add && 'добавлять треки', perms.edit && 'менять очередь', perms.ctl && 'управлять плеером'].filter(Boolean).join(', ') || 'только слушать и писать в чат'}.</p>${host ? `<p class="sub">Код комнаты: <span class="code jcode" title="нажми, чтобы скопировать">${esc(JAM.id)}</span></p>` : ''}`}</div></div>`;
   $('jEnd').onclick = () => jamLeave();
+  el.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { JAM.tab = b.dataset.tab; renderJam(); if (JAM.tab === 'c') setTimeout(() => $('jmMsg') && $('jmMsg').focus(), 30); });
+  el.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { const a = b.dataset.c; if (host) { if (a === 'toggle') toggle(); if (a === 'next') next(); if (a === 'prev') prev(); setTimeout(() => renderJam(true), 300); } else jamGuestCmd({ t: 'ctl', a }); });
+  el.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { const i = +b.dataset.i, a = b.dataset.q, x = q[i]; if (!x) return;
+    if (host) { const k = S.qi + 1 + i; if (a === 'del') S.queue.splice(k, 1); if (a === 'up' && i > 0) S.queue.splice(k - 1, 0, S.queue.splice(k, 1)[0]); if (a === 'down' && k < S.queue.length - 1) S.queue.splice(k + 1, 0, S.queue.splice(k, 1)[0]); saveQueue(); renderQueue(); jamPush(true); renderJam(true); }
+    else jamGuestCmd({ t: 'q', a, i, k: keyOf(x) }); });
+  if ($('jmAdd')) $('jmAdd').onclick = () => go('search');
+  if ($('jmInv')) $('jmInv').onclick = jamInvitePick;
   const jc = el.querySelector('.jcode'); if (jc) jc.onclick = () => { navigator.clipboard && navigator.clipboard.writeText(JAM.id); toast('Код скопирован', true); };
+  const m = $('jmMsg'); if (m) { m.value = draft; if (focus || keep === 'focus') m.focus(); m.onkeydown = e => { if (e.key === 'Enter') { jamChat(m.value); } }; $('jmSend').onclick = () => jamChat(m.value); if (keep === true && draft === '') {} }
+  if (JAM.tab === 'c') { const ce = el.querySelector('.jm-chat'); if (ce && atBottom) ce.scrollTop = ce.scrollHeight; }
 }
+function jamInvitePick() {
+  const fr = Object.entries(SOC.fr).sort((a, b) => isOnline(b[1].data) - isOnline(a[1].data));
+  modal(`<h3>Позвать друзей</h3>${fr.length ? `<div class="fr-list">${fr.map(([l, f]) => `<div class="fr-c ${isOnline(f.data) ? 'on' : ''}"><div class="fr-av"><img src="${esc(f.avatar || 'img/cover.svg')}" alt=""><i></i></div><div class="fr-m"><b>${esc(l)}</b><small>${isOnline(f.data) ? 'в сети' : agoTxt(f.data && f.data.at)}</small></div><div class="fr-a"><button class="btn sm" data-inv="${esc(l)}">Позвать</button></div></div>`).join('')}</div>` : '<p class="sub">Друзей пока нет — добавь их во вкладке «Друзья». Или отправь код комнаты.</p>'}
+    <p class="sub">Код комнаты: <span class="code">${esc(JAM.id)}</span></p><div class="btns"><button class="btn ghost sm" id="ivX">Закрыть</button></div>`);
+  $('modalC').querySelectorAll('[data-inv]').forEach(b => b.onclick = () => { socInvite(b.dataset.inv); b.disabled = true; b.textContent = 'Позвал'; });
+  $('ivX').onclick = closeModal;
+}
+// восстановить комнату после перезапуска — с названием и правами
+(() => { const j = ls.get('pw_jam', null); if (j && j.role === 'host') Object.assign(JAM, { name: j.name || 'Комната', perms: j.perms || JAM.perms }); })();
+
 // хост: сообщать в комнату о смене трека/паузе/перемотке
 setInterval(() => { if (JAM.on && JAM.role === 'host') { const k = (S.cur ? keyOf(S.cur) : '') + S.playing; if (k !== JAM.lastKey) { JAM.lastKey = k; jamPush(true); if (S.page === 'jam') renderJam(); } } }, 1000);
 
@@ -2746,14 +3036,14 @@ if ($('tbBack')) {
   const pagesMenu = () => [
     { ic: 'radio', label: 'Радио', fn: () => go('radio') }, { ic: 'download', label: 'Добавить свои треки', fn: () => addLocalFiles() }, { ic: 'theme', label: 'Итоги месяца и года', fn: () => go('wrapped') }, { ic: 'float', label: 'Мини-плеер', fn: () => miniToggle() },
     { ic: 'heart', label: 'Любимые треки', fn: () => go('likes') }, { ic: 'list', label: 'Медиатека', fn: () => go('lib') }, { ic: 'clock', label: 'История', fn: () => go('history') },
-    { ic: 'stats', label: 'Моя статистика', fn: () => go('stats') }, { ic: 'users', label: 'Джем', fn: () => go('jam') }, '-',
+    { ic: 'stats', label: 'Моя статистика', fn: () => go('stats') }, { ic: 'theme', label: 'Достижения', fn: () => go('ach') }, '-', { ic: 'users', label: 'Друзья', fn: () => go('friends') }, { ic: 'radio', label: 'Комната', fn: () => go('jam') }, '-',
     { ic: 'link', label: 'Аккаунты', fn: () => go('accts') }, { ic: 'gear', label: 'Настройки', fn: () => go('settings') },
   ];
   $('tbMore').onclick = e => { const r = e.currentTarget.getBoundingClientRect(); menu(r.left, r.bottom + 6, pagesMenu()); };
   $('tbAva').onclick = e => { const r = e.currentTarget.getBoundingClientRect();
     menu(r.right - 250, r.bottom + 6, [...(S.gh ? [{ ic: 'github', label: esc(S.gh.login), fn: () => go('accts') }, { ic: 'repeat', label: 'Синхронизировать', fn: () => ghSync(true) }] : [{ ic: 'github', label: 'Войти через GitHub', fn: ghLogin }]), '-',
       { ic: 'spotify', label: 'Spotify: войти и синхронизировать', fn: () => PW.site ? PW.site('sp') : go('accts') }, { ic: 'cloud', label: 'SoundCloud: войти и синхронизировать', fn: () => PW.site ? PW.site('sc') : go('accts') }, '-',
-      { ic: 'user', label: 'Мой профиль', fn: () => go('profile') }, { ic: 'stats', label: 'Моя статистика', fn: () => go('stats') }, { ic: 'link', label: 'Аккаунты', fn: () => go('accts') }, { ic: 'gear', label: 'Настройки', fn: () => go('settings') }, '-',
+      { ic: 'user', label: 'Мой профиль', fn: () => go('profile') }, { ic: 'theme', label: 'Достижения', fn: () => go('ach') }, { ic: 'users', label: 'Друзья', fn: () => go('friends') }, { ic: 'stats', label: 'Моя статистика', fn: () => go('stats') }, { ic: 'link', label: 'Аккаунты', fn: () => go('accts') }, { ic: 'gear', label: 'Настройки', fn: () => go('settings') }, '-',
       { ic: 'info', label: 'Сообщить о проблеме', fn: reportOpen }]); };
   const q = $('tbQ');
   q.addEventListener('focus', () => { if (S.page !== 'search') go('search'); });
@@ -2989,7 +3279,7 @@ setTimeout(splashDone, 6000);   // на всякий случай — не де�
     if (E[t.src] && t.src !== 'file') E[t.src].load(t, false);
     renderQueue();
   }
-  if (S.gh && await PW.ghHas()) { ghSync(true); const j = ls.get('pw_jam', null); if (j && j.role === 'guest') jamJoin(j.id); else if (j && j.role === 'host') { Object.assign(JAM, { on: true, role: 'host', id: j.id, since: Date.now(), seen: new Set(), guests: new Map() }); JAM.beat = setInterval(() => jamPush(true), 15000); JAM.poll = setInterval(jamHostPoll, 6000); } }
+  if (S.gh && await PW.ghHas()) { ghSync(true); const j = ls.get('pw_jam', null); if (j && j.role === 'guest') jamJoin(j.id); else if (j && j.role === 'host') { Object.assign(JAM, { on: true, role: 'host', id: j.id, since: Date.now(), seen: new Set(), guests: new Map(), members: new Map(), chat: [], name: j.name || 'Комната', perms: j.perms || JAM.perms }); JAM.beat = setInterval(() => jamPush(true), 15000); JAM.poll = setInterval(jamHostPoll, 3000); } }
   else if (S.gh) { S.gh = null; ls.set('pw_gh', null); renderAcc(); }
 })();
 setTimeout(() => { try { renderNow(); } catch {} }, 600);
