@@ -3,13 +3,13 @@
 <p align="center"><b>Музыкальный плеер для Windows: YouTube Music, SoundCloud и Spotify в одном месте. Без рекламы.</b></p>
 
 <p align="center">
-  <a href="https://github.com/111xbeastx11/FLEAM/releases/latest/download/FLEAM-Setup.exe"><b>⬇ Скачать FLEAM для Windows</b></a>
+  <a href="https://github.com/whyrytm/FLEAM/releases/latest/download/FLEAM-Setup.exe"><b>⬇ Скачать FLEAM для Windows</b></a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/111xbeastx11/FLEAM/releases">Все версии</a>
+  <a href="https://github.com/whyrytm/FLEAM/releases">Все версии</a>
 </p>
 
 > [!WARNING]
-> **FLEAM сейчас в бете.** Программа ещё развивается: что-то может работать нестабильно или поменяться в следующих версиях. Нашёл баг или есть идея — напиши в [Issues](https://github.com/111xbeastx11/FLEAM/issues).
+> **FLEAM сейчас в бете.** Программа ещё развивается: что-то может работать нестабильно или поменяться в следующих версиях. Нашёл баг или есть идея — напиши в [Issues](https://github.com/whyrytm/FLEAM/issues).
 
 <p align="center"><img src="docs/preview.jpg" alt="FLEAM"></p>
 
@@ -28,7 +28,7 @@
 
 ## Установка
 
-1. Скачай [FLEAM-Setup.exe](https://github.com/111xbeastx11/FLEAM/releases/latest/download/FLEAM-Setup.exe)
+1. Скачай [FLEAM-Setup.exe](https://github.com/whyrytm/FLEAM/releases/latest/download/FLEAM-Setup.exe)
 2. Запусти установщик. Если FLEAM уже стоит, он просто обновится.
 
 Windows может показать окно SmartScreen, потому что у установщика нет платной подписи. Нажми «Подробнее» → «Выполнить в любом случае».
