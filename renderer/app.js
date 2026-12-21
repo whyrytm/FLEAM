@@ -2341,7 +2341,7 @@ async function jamHostPoll() {
     if (m.t === 'rdy' && m.seq === JAM.sy.seq) { JAM.sy.rdy.add(who); if (m.fail) JAM.chat.push({ s: 1, x: `у ${who} этот трек не загрузился`, at: Date.now() }); jamTryStart(); }
     if (m.t === 'chat' && m.x) { const tr = shareT(m.tr); JAM.chat.push({ u: who, a: ava, x: tr ? shareX(tr) : String(m.x).slice(0, 400), at: Date.now(), ...(tr ? { tr } : {}) }); ch = true; }
     if (m.t === 'suggest' && m.track && ['sc', 'yt', 'sp'].includes(m.track.src) && JAM.perms.add) { jamInsert({ ...slim(m.track), by: who }); toast(`♫ ${who} добавил: ${m.track.title}`, true); ch = true; }
-    if (m.t === 'mix' && Array.isArray(m.tracks)) { const tr = m.tracks.filter(t => t && ['sc', 'yt', 'sp'].includes(t.src) && t.id).slice(0, 20).map(slim); if (tr.length) { const had = JAM.mix.has(who); JAM.mix.set(who, tr); if (!had) JAM.chat.push({ s: 1, x: `🎲 ${who} закинул ${tr.length} треков в микс`, at: Date.now() }); ch = true; } }
+    if (m.t === 'mix' && Array.isArray(m.tracks)) { const tr = m.tracks.filter(t => t && ['sc', 'yt', 'sp'].includes(t.src) && t.id).slice(0, 20).map(slim); if (tr.length) { const had = JAM.mix.has(who); JAM.mix.set(who, tr); if (!had) JAM.chat.push({ s: 1, x: `🎲 ${who} закинул в микс ${tr.length} ${tr.length % 10 === 1 && tr.length % 100 !== 11 ? 'трек' : [2, 3, 4].includes(tr.length % 10) && ![12, 13, 14].includes(tr.length % 100) ? 'трека' : 'треков'}`, at: Date.now() }); ch = true; } }
     if (m.t === 'ctl' && JAM.perms.ctl) { if (m.a === 'toggle') toggle(); if (m.a === 'next') next(); if (m.a === 'prev') prev(); ch = true; }
     if (m.t === 'q' && JAM.perms.edit) {
       const i = S.qi + 1 + (+m.i | 0), it = S.queue[i];
