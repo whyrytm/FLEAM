@@ -68,7 +68,11 @@ function applyState() {
 }
 // ---------- кнопки ----------
 document.addEventListener('click', e => {
+  if (EAR.moved) { EAR.moved = false; return; }
+  if (e.target.closest('#ear')) return earSet(!EAR.open);
+  if (EAR.open && !e.target.closest('.side')) earSet(false);
   const b = e.target.closest('[data-c]'); if (!b || !window.mini) return; const c = b.dataset.c;
+  if (b.closest('.side') && c !== 'style') earSet(false);
   if (c === 'style') { const k = Object.keys(STY); return setStyle(k[(k.indexOf(cfg.style) + 1) % k.length]); }
   if (c === 'panel') return setPanel(!panel);
   mini.cmd(c);
@@ -395,3 +399,27 @@ function jamPaint() {
   }
   if (panel && tab === 'j') jamList();
 }
+
+// ---------- 3.6.7: меню виджета вытягивается за уголок (а не вылезает поверх обложки при наведении) ----------
+const EAR = { open: false, moved: false };
+function earSet(on, p) {
+  EAR.open = on; const w = $('w'); w.classList.toggle('menu', on); w.classList.remove('earing'); w.style.removeProperty('--ep');
+  clearTimeout(EAR.t); if (on && typeof uiSnd === 'function') uiSnd('open');
+}
+(() => {
+  const ear = $('ear'); let sx = 0, sy = 0, down = false;
+  ear.addEventListener('pointerdown', e => { if (e.button) return; down = true; EAR.moved = false; sx = e.clientX; sy = e.clientY; ear.setPointerCapture(e.pointerId); e.stopPropagation(); });
+  ear.addEventListener('pointermove', e => {
+    if (!down) return; const w = $('w'), inv = w.classList.contains('edge-right') ? -1 : 1;
+    const d = Math.max(0, -(e.clientX - sx) * inv) + Math.max(0, e.clientY - sy);       // тянем внутрь: влево и вниз
+    if (d > 4) EAR.moved = true; if (!EAR.moved) return;
+    const p = Math.min(1, d / 46); w.classList.add('earing'); w.style.setProperty('--ep', (EAR.open ? 1 - p : p).toFixed(3));
+  });
+  const up = e => { if (!down) return; down = false; if (!EAR.moved) return; const p = parseFloat($('w').style.getPropertyValue('--ep') || '0'); earSet(p > .35); };
+  ear.addEventListener('pointerup', up); ear.addEventListener('pointercancel', up);
+  $('w').addEventListener('mouseleave', () => { if (EAR.open) EAR.t = setTimeout(() => earSet(false), 1400); });
+  $('w').addEventListener('mouseenter', () => clearTimeout(EAR.t));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && EAR.open) earSet(false); });
+})();
+
+document.addEventListener('pointerdown', e => { const b = e.target.closest('button, .btn, [data-c], [data-tab]'); if (!b) return; b.classList.remove('tap'); void b.offsetWidth; b.classList.add('tap'); clearTimeout(b._tapT); b._tapT = setTimeout(() => b.classList.remove('tap'), 420); }, true);

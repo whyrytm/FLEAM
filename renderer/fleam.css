@@ -1037,3 +1037,18 @@ html.light .sp-tr { color: #111; background: rgba(0,0,0,.05); border-color: rgba
 @keyframes jmSpin { to { transform: rotate(360deg); } }
 .fr-tag.ok { color: #9be7b4; animation: svIn .3s ease both; }
 .fr-tag.in { color: #9be7b4; margin-right: 6px; }
+
+/* ===== 3.6.7: анимации кнопок везде ===== */
+@keyframes tapPop { 0% { scale: 1; } 30% { scale: .86; } 65% { scale: 1.06; } 100% { scale: 1; } }
+button.tap, .btn.tap, .tb-ic.tap, .chip.tap, [data-c].tap, [data-tab].tap { animation: tapPop .4s cubic-bezier(.3,.7,.3,1.2); }
+.sp-row.tap, .fr-row.tap { animation: tapRow .35s ease; }
+@keyframes tapRow { 40% { scale: .98; } }
+button, .btn { transition-property: background, background-color, color, border-color, box-shadow, opacity, filter, transform, scale, translate; transition-duration: .2s; }
+button:active:not(:disabled), .btn:active { scale: .93; }
+.btn:hover:not(:disabled) { translate: 0 -1px; box-shadow: 0 6px 18px rgba(0,0,0,.3); }
+.tb-ic:hover { scale: 1.08; } .tb-ic:hover img { filter: drop-shadow(0 0 6px rgba(255,255,255,.35)); }
+.tb-ic.on { scale: 1.04; }
+#tbJam.live:hover { box-shadow: 0 0 0 1.5px #4ade80, 0 0 20px rgba(74,222,128,.6) !important; }
+.jm-tabs button.on, .tabs button.on { animation: tabOn .35s cubic-bezier(.2,.9,.25,1.3); }
+@keyframes tabOn { from { scale: .9; } }
+@media (prefers-reduced-motion: reduce) { button.tap, .btn.tap { animation-duration: .3s; } }

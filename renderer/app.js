@@ -2609,6 +2609,8 @@ function popOpen(mode, view) {
   ['tbJam', 'tbChat'].forEach(id => $(id) && $(id).classList.toggle('on', (id === 'tbJam' ? 'room' : 'chat') === mode));
   popRender(); if (mode === 'chat') { socPoll(); socRefreshFriends(); }
 }
+// повторное нажатие на ту же иконку закрывает панель
+function popToggle(mode) { if (POP.mode === mode) return popClose(); popOpen(mode); }
 function popClose() { shareClose(); const el = $('socPop'); if (!el) return; POP.mode = null; el.classList.add('out'); setTimeout(() => { if (!POP.mode) el.classList.remove('on', 'out'); }, 220); ['tbJam', 'tbChat'].forEach(id => $(id) && $(id).classList.remove('on')); }
 function popRender(keep) { if (!POP.mode) return; if (POP.mode === 'room') roomRender(keep); else chatRender(keep); }
 function renderFriends() { if (POP.mode === 'chat') chatRender(true); tbBadge(); }
@@ -2674,6 +2676,9 @@ function popAfter(keep) {
 }
 
 { const c0 = chatRender, r0 = roomRender; chatRender = function (keep) { TRS = []; c0(keep); popAfter(keep); }; roomRender = function (keep) { TRS = []; r0(keep); popAfter(keep); }; }
+/* нажатие на любую кнопку — короткая «пружинка» (свойство scale не мешает их собственным transform) */
+document.addEventListener('pointerdown', e => { const b = e.target.closest('button, .btn, .tb-ic, [data-c], .chip, .card .play, .sp-row, .fr-row'); if (!b || b.disabled) return; b.classList.remove('tap'); void b.offsetWidth; b.classList.add('tap'); clearTimeout(b._tapT); b._tapT = setTimeout(() => b.classList.remove('tap'), 420); }, true);
+
 /* ---- уведомления сверху (как в других плеерах): аватар, текст, кнопки ---- */
 function notify(o) {
   let box = $('ntf'); if (!box) { box = document.createElement('div'); box.id = 'ntf'; document.body.appendChild(box); }
@@ -2836,8 +2841,8 @@ function jamInvitePick() { popOpen('room', 'invite'); }
 (() => {
   const r = $('tbRight'), j = $('tbJam'); if (!r || !j) return;
   if (!$('tbChat')) { const b = document.createElement('button'); b.className = 'tb-ic tb-chat'; b.id = 'tbChat'; b.title = 'Друзья и сообщения'; b.innerHTML = '<img src="img/ic/g-chat.svg" alt="">'; r.insertBefore(b, $('tbAva')); }
-  j.title = 'Комната — слушать вместе'; j.onclick = e => { e.stopPropagation(); popOpen('room'); };
-  $('tbChat').onclick = e => { e.stopPropagation(); popOpen('chat'); };
+  j.title = 'Комната — слушать вместе'; j.onclick = e => { e.stopPropagation(); popToggle('room'); };
+  $('tbChat').onclick = e => { e.stopPropagation(); popToggle('chat'); };
   tbBadge();
 })();
 // страницы «Комната» и «Друзья» теперь открываются панелью поверх приложения
@@ -3430,7 +3435,7 @@ if ($('tbBack')) {
   $('tbBack').onclick = () => { const p = NAV.back.pop(); if (!p) return; NAV.fwd.push(NAV.cur); NAV.cur = null; go(p.page, p.arg, 'hist'); };
   $('tbFwd').onclick = () => { const p = NAV.fwd.pop(); if (!p) return; NAV.back.push(NAV.cur); NAV.cur = null; go(p.page, p.arg, 'hist'); };
   $('tbHome').onclick = () => go('home');
-  $('tbJam').onclick = () => go('jam');
+  $('tbJam').onclick = e => { e.stopPropagation(); popToggle('room'); };
   const pagesMenu = () => [
     { ic: 'radio', label: 'Радио', fn: () => go('radio') }, { ic: 'download', label: 'Добавить свои треки', fn: () => addLocalFiles() }, { ic: 'theme', label: 'Итоги месяца и года', fn: () => go('wrapped') }, { ic: 'float', label: 'Мини-плеер', fn: () => miniToggle() },
     { ic: 'heart', label: 'Любимые треки', fn: () => go('likes') }, { ic: 'list', label: 'Медиатека', fn: () => go('lib') }, { ic: 'clock', label: 'История', fn: () => go('history') },

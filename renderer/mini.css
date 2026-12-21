@@ -301,3 +301,48 @@ body.in-jam .jm-pill { display: inline-flex; animation: jmIn .4s cubic-bezier(.2
 .w.L-strip .jm-pill { top: 50%; left: 4px; transform: translateY(-50%); padding: 2px; }
 .w.L-vert .jm-bub, .w.L-strip .jm-bub { display: none; }
 .w.L-vert .jm-pill .jm-avs img { width: 18px; height: 18px; }
+
+/* ===== 3.6.7: меню за уголком ===== */
+.ear { position: absolute; right: 0; top: 0; width: 22px; height: 22px; z-index: 8; cursor: grab; -webkit-app-region: no-drag; touch-action: none; }
+.ear i { position: absolute; right: 0; top: 0; width: 12px; height: 12px; border-radius: 0 0 0 7px; opacity: 0;
+  background: linear-gradient(225deg, rgba(var(--fg),.0) 49%, rgba(var(--fg),.55) 50%); box-shadow: -1px 1px 4px rgba(0,0,0,.35);
+  transition: width .25s cubic-bezier(.2,.9,.25,1.3), height .25s cubic-bezier(.2,.9,.25,1.3), opacity .2s; }
+.w:hover .ear i { opacity: .8; }
+.ear:hover i, .w.earing .ear i { width: 18px; height: 18px; opacity: 1; }
+.ear:active { cursor: grabbing; }
+.w.menu .ear i { opacity: 0; }
+.w.edge-right .ear { right: auto; left: 0; } .w.edge-right .ear i { right: auto; left: 0; border-radius: 0 0 7px 0; background: linear-gradient(135deg, rgba(var(--fg),.0) 49%, rgba(var(--fg),.55) 50%); }
+.P .ear, html.scene .ear { display: none !important; }
+/* само меню: скрыто, пока не вытянешь */
+.side, .w:hover .side, .L-vert:hover .side, .w.L-strip:hover .side { opacity: 0; pointer-events: none; transform-origin: top right;
+  transform: translate(10px, -10px) scale(.55); transition: opacity .22s, transform .32s cubic-bezier(.2,.9,.25,1.15); z-index: 9; }
+.w.edge-right .side { right: auto; left: 6px; transform-origin: top left; transform: translate(-10px, -10px) scale(.55); }
+.w.menu .side { opacity: 1; pointer-events: auto; transform: none !important; }
+.w.earing .side { transition: none; opacity: var(--ep); transform: translate(calc((1 - var(--ep)) * 10px), calc((1 - var(--ep)) * -10px)) scale(calc(.55 + var(--ep) * .45)) !important; pointer-events: none; }
+.w.edge-right.earing .side { transform: translate(calc((var(--ep) - 1) * 10px), calc((1 - var(--ep)) * -10px)) scale(calc(.55 + var(--ep) * .45)) !important; }
+.side { padding: 4px; gap: 4px; border-radius: 13px; background: rgba(14,14,18,.94); box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+.side button { width: 28px; height: 28px; transition: background .15s, transform .2s cubic-bezier(.2,.9,.25,1.4); }
+.side button:active { transform: scale(.88); }
+.w.menu .side button { animation: earBtn .32s cubic-bezier(.2,.9,.25,1.3) both; }
+.w.menu .side button:nth-child(2) { animation-delay: 30ms; } .w.menu .side button:nth-child(3) { animation-delay: 60ms; } .w.menu .side button:nth-child(4) { animation-delay: 90ms; }
+@keyframes earBtn { from { opacity: 0; transform: scale(.6); } }
+/* узкий виджет: меню 2×2 у уголка, не на середине */
+.L-vert .side { left: auto; right: 4px; top: 4px; width: 68px; }
+.w.L-vert.edge-right .side { right: auto; left: 4px; }
+/* полоска: меню сбоку у правого края */
+.L-strip .side { left: auto; right: 4px; top: 4px; }
+/* за меню слегка затемняем виджет */
+.w::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: rgba(0,0,0,.35); opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 8; }
+.w.menu::after { opacity: 1; }
+.w.earing::after { transition: none; opacity: var(--ep); }
+
+/* 3.6.7: анимации кнопок */
+@keyframes tapPop { 0% { scale: 1; } 30% { scale: .84; } 65% { scale: 1.08; } 100% { scale: 1; } }
+button.tap, [data-c].tap, [data-tab].tap { animation: tapPop .4s cubic-bezier(.3,.7,.3,1.2); }
+button { transition-property: background, background-color, color, opacity, box-shadow, scale, transform; transition-duration: .18s; }
+button:active { scale: .9; }
+.ctl button:hover { scale: 1.08; }
+.ctl .pp:hover { scale: 1.06; }
+.ear { width: 30px; height: 30px; }
+.ear i { width: 16px; height: 16px; }
+.ear:hover i, .w.earing .ear i { width: 24px; height: 24px; }
