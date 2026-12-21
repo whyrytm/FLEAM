@@ -123,7 +123,7 @@ ipcMain.handle('gh:api', async (_, method, apiPath, body) => {
   });
   let data = null; try { data = await r.json(); } catch {}
   if (r.status === 401) saveToken(null);
-  return { status: r.status, data };
+  return { status: r.status, data, date: r.headers.get('date') || '' };
 });
 // SoundCloud: название и обложка по ссылке. Запросы идут через сеть Chromium (как из браузера) —
 // обычный node-fetch SoundCloud часто отбивает. Короткие ссылки on.soundcloud.com сначала разворачиваем.

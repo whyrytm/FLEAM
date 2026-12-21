@@ -294,3 +294,10 @@ body.in-jam .jm-pill { display: inline-flex; animation: jmIn .4s cubic-bezier(.2
 .jm-msg.nw { animation: jmNw .42s cubic-bezier(.2,.9,.25,1.15) both; transform-origin: bottom left; }
 .jm-msg.me.nw { transform-origin: bottom right; }
 @keyframes jmNw { from { opacity: 0; transform: translateY(12px) scale(.7); } }
+/* 3.6.7: узкий (вертикальный) и полосковый виджет — только аватарки, без надписи */
+.w.L-vert .jm-pill { left: 50%; top: 50px; transform: translateX(-50%); padding: 3px; gap: 0; }
+.w.L-vert .jm-pill:hover { transform: translateX(-50%) scale(1.05); }
+.w.L-vert .jm-pill b, .w.L-strip .jm-pill b { display: none; }
+.w.L-strip .jm-pill { top: 50%; left: 4px; transform: translateY(-50%); padding: 2px; }
+.w.L-vert .jm-bub, .w.L-strip .jm-bub { display: none; }
+.w.L-vert .jm-pill .jm-avs img { width: 18px; height: 18px; }

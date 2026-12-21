@@ -2279,14 +2279,22 @@ function renderAch() {
 }
 
 /* ---- комнаты (джем 2.0): название, права гостей, очередь «кто добавил», чат, участники ---- */
-const jamT = t => { const s = jamTrack(t); return s ? { ...s, ...(t.by ? { by: String(t.by).slice(0, 40) } : {}) } : null; };
-Object.assign(JAM, { name: '', perms: { add: true, edit: false, ctl: false }, chat: [], members: new Map(), mix: new Map(), tab: 'q', pend: [] });
+const jamT = t => { const s = jamTrack(t); if (!s) return null; const m = t.src === 'sp' && SPMAP[t.id] && typeof SPMAP[t.id] === 'object' ? SPMAP[t.id] : null;
+  return { ...s, ...(t.by ? { by: String(t.by).slice(0, 40) } : {}), ...(m && /^(yt|sc)$/.test(m.src) ? { alt: { src: m.src, id: m.id } } : {}) }; };
+Object.assign(JAM, { name: '', perms: { add: true, edit: false, ctl: false }, chat: [], members: new Map(), mix: new Map(), tab: 'q', pend: [], sy: { seq: 0, ph: 'pause', base: 0, off: 0, k: '', rdy: new Set(), t0: 0, hostRdy: false }, kicked: new Set(), invited: new Map() });
+function jamState() {
+  const y = JAM.sy;
+  return { v: 3, host: S.gh.login, hostAva: socMyAva(), name: JAM.name, perms: JAM.perms, track: jamT(S.cur), playing: S.playing, pos: S.pos, at: Date.now(),
+    next: S.queue.slice(S.qi + 1, S.qi + 41).map(jamT).filter(Boolean), members: [...JAM.members].map(([l, m]) => ({ l, a: m.a || '' })), chat: JAM.chat.slice(-80), mix: [...JAM.mix.keys()],
+    seq: y.seq, ph: y.ph, base: Math.round(y.base), off: +(+y.off || 0).toFixed(2), hb: Math.round(srvNow()), kick: [...JAM.kicked] };
+}
+// отправки идут строго по одной: иначе старое состояние могло прийти позже нового
 async function jamPush(force) {
   if (!JAM.on || JAM.role !== 'host') return;
+  if (JAM.pushBusy) { JAM.pushAgain = true; return; }
   const now = Date.now(); if (!force && now - JAM.lastPush < 1500) return; JAM.lastPush = now;
-  const st = { v: 2, host: S.gh.login, hostAva: socMyAva(), name: JAM.name, perms: JAM.perms, track: jamT(S.cur), playing: S.playing, pos: S.pos, at: now,
-    next: S.queue.slice(S.qi + 1, S.qi + 41).map(jamT).filter(Boolean), members: [...JAM.members].map(([l, m]) => ({ l, a: m.a || '' })), chat: JAM.chat.slice(-80), mix: [...JAM.mix.keys()] };
-  await PW.gh('PATCH', '/gists/' + JAM.id, { files: { [JAM_FILE]: { content: JSON.stringify(st) } } });
+  JAM.pushBusy = true; try { await jgh('PATCH', '/gists/' + JAM.id, { files: { [JAM_FILE]: { content: JSON.stringify(jamState()) } } }); } catch {} finally { JAM.pushBusy = false; }
+  if (JAM.pushAgain && JAM.on) { JAM.pushAgain = false; return jamPush(true); }
 }
 function jamCreate() {
   if (!S.gh) return toast('Для комнаты войди в GitHub (страница «Аккаунты»)', true);
@@ -2305,26 +2313,28 @@ async function jamOpen(o) {
     if (r.status === 403 || r.status === 404 || /personal access token|not accessible/i.test(msg)) { toast('У токена GitHub нет доступа к Gist — войди заново с новым токеном', true); return ghLogin(); }
     return toast('GitHub не создал комнату: ' + msg, true);
   }
-  Object.assign(JAM, { on: true, role: 'host', id: r.data.id, seen: new Set(), guests: new Map(), members: new Map(), mix: new Map(), chat: [], since: Date.now(), name: o.name, perms: o.perms, tab: 'q' });
-  await jamPush(true);
-  JAM.beat = setInterval(() => jamPush(true), 15000); JAM.poll = setInterval(jamHostPoll, 3000);
+  Object.assign(JAM, { on: true, role: 'host', id: r.data.id, seen: new Set(), guests: new Map(), members: new Map(), mix: new Map(), chat: [], since: Date.now(), name: o.name, perms: o.perms, tab: 'q', kicked: new Set(), invited: new Map() });
+  jamSyReset(); await jamPush(true); jamHostLoops();
   ls.set('pw_jam', { role: 'host', id: JAM.id, name: JAM.name, perms: JAM.perms }); achBump('rooms'); renderJam(); toast('Комната создана — позови друзей', true);
 }
 // куда ставить предложенный трек: после уже предложенных, чтобы шли по очереди
 function jamInsert(t) { let j = S.qi + 1; while (S.queue[j] && S.queue[j].by) j++; S.queue.splice(Math.max(0, j), 0, { ...t }); if (S.qi < 0) loadAt(0, true); saveQueue(); renderQueue(); }
 async function jamHostPoll() {
-  const r = await PW.gh('GET', `/gists/${JAM.id}/comments?per_page=100`);
-  if (r.status !== 200 || !Array.isArray(r.data)) return;
+  if (JAM.polling) return; JAM.polling = true; JAM.lastPoll = Date.now();
+  let r; try { r = await jgh('GET', `/gists/${JAM.id}/comments?per_page=100`); } finally { JAM.polling = false; }
+  if (!JAM.on || JAM.role !== 'host' || !r || r.status !== 200 || !Array.isArray(r.data)) return;
   let ch = false;
   for (const c of r.data) {
     if (JAM.seen.has(c.id)) continue; JAM.seen.add(c.id);
-    PW.gh('DELETE', `/gists/${JAM.id}/comments/${c.id}`);
+    jgh('DELETE', `/gists/${JAM.id}/comments/${c.id}`);
     if (Date.parse(c.created_at) < (JAM.since || 0) - 10000) continue;
     let m; try { m = JSON.parse(c.body); } catch { continue; }
     const who = c.user && c.user.login || 'друг', ava = c.user && c.user.avatar_url || '';
-    if (m.t === 'join') { JAM.members.set(who, { a: ava, at: Date.now() }); JAM.guests.set(who, Date.now()); JAM.chat.push({ s: 1, x: who + ' зашёл в комнату', at: Date.now() }); toast('👋 ' + who + ' в комнате', true); ch = true; }
+    if (m.t === 'join') { if (JAM.kicked.has(who)) continue; const was = JAM.members.has(who); JAM.members.set(who, { a: ava, at: Date.now() }); JAM.guests.set(who, Date.now()); JAM.invited.delete(who); if (!was) { JAM.chat.push({ s: 1, x: who + ' зашёл в комнату', at: Date.now() }); toast('👋 ' + who + ' в комнате', true); } ch = true; }
     if (m.t === 'leave') { JAM.members.delete(who); JAM.guests.delete(who); JAM.chat.push({ s: 1, x: who + ' вышел', at: Date.now() }); ch = true; }
     if (!JAM.members.has(who)) continue;                                           // команды — только от тех, кто в комнате
+    JAM.members.get(who).at = Date.now();
+    if (m.t === 'rdy' && m.seq === JAM.sy.seq) { JAM.sy.rdy.add(who); if (m.fail) JAM.chat.push({ s: 1, x: `у ${who} этот трек не загрузился`, at: Date.now() }); jamTryStart(); }
     if (m.t === 'chat' && m.x) { const tr = shareT(m.tr); JAM.chat.push({ u: who, a: ava, x: tr ? shareX(tr) : String(m.x).slice(0, 400), at: Date.now(), ...(tr ? { tr } : {}) }); ch = true; }
     if (m.t === 'suggest' && m.track && ['sc', 'yt', 'sp'].includes(m.track.src) && JAM.perms.add) { jamInsert({ ...slim(m.track), by: who }); toast(`♫ ${who} добавил: ${m.track.title}`, true); ch = true; }
     if (m.t === 'mix' && Array.isArray(m.tracks)) { const tr = m.tracks.filter(t => t && ['sc', 'yt', 'sp'].includes(t.src) && t.id).slice(0, 20).map(slim); if (tr.length) { const had = JAM.mix.has(who); JAM.mix.set(who, tr); if (!had) JAM.chat.push({ s: 1, x: `🎲 ${who} закинул ${tr.length} треков в микс`, at: Date.now() }); ch = true; } }
@@ -2343,12 +2353,13 @@ async function jamJoin(code) {
   if (id.length < 20) return toast('Это не код комнаты', true);
   const r = await PW.gh('GET', '/gists/' + id);
   if (r.status !== 200 || !r.data.files || !r.data.files[JAM_FILE]) return toast('Комната не найдена', true);
-  Object.assign(JAM, { on: true, role: 'guest', id, last: null, state: null, host: r.data.owner && r.data.owner.login, tab: 'q', pend: [] });
-  await PW.gh('POST', `/gists/${id}/comments`, { body: JSON.stringify({ t: 'join' }) });
-  JAM.poll = setInterval(jamGuestPoll, 3000); jamGuestPoll(); setTimeout(() => jamSendPicks(true), 1500);
+  if (JAM.on) await jamLeave(JAM.id === id);
+  Object.assign(JAM, { on: true, role: 'guest', id, last: null, state: null, host: r.data.owner && r.data.owner.login, tab: 'q', pend: [], gseq: null, gk: '', gPause: false, sentRdy: null });
+  await jgh('POST', `/gists/${id}/comments`, { body: JSON.stringify({ t: 'join' }) });
+  jamGuestLoops(); jamGuestPoll(); setTimeout(() => jamSendPicks(true), 1500);
   ls.set('pw_jam', { role: 'guest', id }); achBump('joins'); renderJam(); toast('Ты в комнате у ' + (JAM.host || 'друга'), true);
 }
-const jamSend = msg => PW.gh('POST', `/gists/${JAM.id}/comments`, { body: JSON.stringify(msg) });
+const jamSend = msg => jgh('POST', `/gists/${JAM.id}/comments`, { body: JSON.stringify(msg) });
 function jamSuggest(t) {
   if (!JAM.on) return;
   if (JAM.role === 'host') { jamInsert({ ...slim(t), by: S.gh.login }); jamPush(true); return toast('➕ В очереди комнаты', true); }
@@ -2396,30 +2407,188 @@ function jamChat(text, tr) {
 }
 function jamGuestCmd(m) { const st = JAM.state || {}; if (m.t === 'ctl' && !(st.perms && st.perms.ctl)) return toast('Плеером управляет ведущий', true); if (m.t === 'q' && !(st.perms && st.perms.edit)) return toast('Очередь меняет ведущий', true); jamSend(m); toast('Отправлено ведущему', true); }
 async function jamLeave(silent) {
-  clearInterval(JAM.poll); clearInterval(JAM.beat);
-  if (JAM.on && JAM.role === 'host') await PW.gh('DELETE', '/gists/' + JAM.id);
-  else if (JAM.on && !silent) PW.gh('POST', `/gists/${JAM.id}/comments`, { body: JSON.stringify({ t: 'leave' }) });
-  Object.assign(JAM, { on: false, role: null, id: null, state: null, chat: [], pend: [], members: new Map(), mix: new Map(), guests: new Map() }); ls.set('pw_jam', null);
+  clearInterval(JAM.poll); clearInterval(JAM.beat); clearInterval(JAM.tick); clearInterval(JAM.hbT); clearTimeout(JAM.goT); JAM.goT = 0;
+  const was = JAM.on && JAM.role, id = JAM.id;
+  if (was === 'host') { JAM.on = false; try { await jgh('PATCH', '/gists/' + id, { files: { [JAM_FILE]: { content: JSON.stringify({ v: 3, ended: true, hb: Math.round(srvNow()) }) } } }); } catch {} await jgh('DELETE', '/gists/' + id); }
+  else if (was && !silent) jgh('POST', `/gists/${id}/comments`, { body: JSON.stringify({ t: 'leave' }) });
+  holdEnd(); if (was === 'guest') { WD.want = false; try { S.engine && E[S.engine].pause(); } catch {} }
+  Object.assign(JAM, { on: false, role: null, id: null, state: null, chat: [], pend: [], members: new Map(), mix: new Map(), guests: new Map(), kicked: new Set(), invited: new Map(), gseq: null, gk: '' }); ls.set('pw_jam', null);
   renderJam();
 }
 async function jamGuestPoll() {
-  const r = await PW.gh('GET', '/gists/' + JAM.id);
+  if (JAM.polling) return; JAM.polling = true; JAM.lastPoll = Date.now();
+  let r; try { r = await jgh('GET', '/gists/' + JAM.id); } finally { JAM.polling = false; }
+  if (!JAM.on || JAM.role !== 'guest' || !r) return;
   if (r.status === 404) { jamLeave(true); return toast('Комната закрыта', true); }
   if (r.status !== 200) return;
   let st; try { st = JSON.parse(r.data.files[JAM_FILE].content); } catch { return; }
-  const old = JSON.stringify([JAM.state && JAM.state.chat && JAM.state.chat.length, JAM.state && JAM.state.next, JAM.state && JAM.state.members, JAM.state && JAM.state.track && JAM.state.track.id, JAM.state && JAM.state.playing]);
+  if (st.ended) { jamLeave(true); return toast('Ведущий завершил комнату', true); }
+  if (S.gh && (st.kick || []).includes(S.gh.login)) { jamLeave(true); return toast('Ведущий убрал тебя из комнаты', true); }
+  if (st.hb && CLK.n >= 2 && srvNow() - st.hb > 80e3) { jamLeave(true); return toast('Ведущий пропал — комната закрыта', true); }
+  const old = JSON.stringify([JAM.state && JAM.state.chat && JAM.state.chat.length, JAM.state && JAM.state.next, JAM.state && JAM.state.members, JAM.state && JAM.state.track && JAM.state.track.id, JAM.state && JAM.state.playing, JAM.state && JAM.state.ph]);
   JAM.state = st; JAM.name = st.name || JAM.name;
   if (st.chat) JAM.pend = JAM.pend.filter(p => { const c = st.chat.find(c => c.u === p.u && c.x === p.x && c.at >= p.at - 30e3); if (c) MSG_SEEN.add(msgKey('jam:' + JAM.id, c)); return !c; });
   if (st.chat) st.chat.forEach(c => { if (c.tr) c.tr = shareT(c.tr); });   // своё сообщение дошло — убираем черновик
-  if (st.track) {
+  if (st.v >= 3) jamGuestSync(st);
+  else if (st.track) {   // старый ведущий (3.6.5–3.6.6)
     const want = st.pos + (st.playing ? (Date.now() - st.at) / 1000 : 0);
-    const same = (a, b) => a && b && (keyOf(a) === keyOf(b) || (a.spId && a.spId === b.id) || (b.spId && b.spId === a.id) || (a.spId && a.spId === b.spId));
-    if (!same(S.cur, st.track)) { S.queue = [st.track, ...(st.next || [])]; loadAt(0, st.playing); setTimeout(() => S.engine && E[S.engine].seek(want + 1.5), 2500); }
-    else { if (st.playing && !S.playing) E[S.engine].play(); if (!st.playing && S.playing) E[S.engine].pause(); if (st.playing && Math.abs(S.pos - want) > 4) E[S.engine].seek(want); }
+    if (!S.cur || keyOf(S.cur) !== JAM.gk) { S.queue = [jamPlayable(st.track), ...(st.next || []).map(jamPlayable)]; jamLoad0(); JAM.gk = keyOf(S.cur); setTimeout(() => S.engine && E[S.engine].seek(want + 1.5), 2500); }
+    else { if (st.playing && !S.playing) E[S.engine].play(); if (!st.playing && S.playing) E[S.engine].pause(); }
   }
-  const now = JSON.stringify([st.chat && st.chat.length, st.next, st.members, st.track && st.track.id, st.playing]);
+  const now = JSON.stringify([st.chat && st.chat.length, st.next, st.members, st.track && st.track.id, st.playing, st.ph]);
   if (now !== old) renderJam(true);
 }
+
+/* ======================= 3.6.7: СИНХРОННОЕ ВОСПРОИЗВЕДЕНИЕ =======================
+   Общие часы — время серверов GitHub (из каждого ответа), поэтому разница часов на компах не мешает.
+   Новый трек: у всех грузится без звука и встаёт на паузу в начале → каждый отвечает «готов» →
+   ведущий назначает момент старта на пару секунд вперёд → все включают ровно в этот момент.
+   Гости сами треки не переключают и не пропускают — только по команде ведущего. */
+const CLK = { lo: -Infinity, hi: Infinity, n: 0 };
+function clkSample(t0, t1, date) {
+  const D = Date.parse(date); if (!D) return;
+  const lo = D - t1, hi = D + 1000 - t0;                   // в заголовке — целые секунды: время сервера лежит в этом окне
+  if (lo > CLK.hi || hi < CLK.lo || CLK.n > 80) { CLK.lo = lo; CLK.hi = hi; CLK.n = 0; } else { CLK.lo = Math.max(CLK.lo, lo); CLK.hi = Math.min(CLK.hi, hi); }
+  CLK.n++;
+}
+const srvNow = () => Date.now() + (isFinite(CLK.lo) && isFinite(CLK.hi) ? (CLK.lo + CLK.hi) / 2 : 0);
+async function jgh(m, p, b) { const t0 = Date.now(); const r = await PW.gh(m, p, b); const t1 = Date.now(); if (r && r.date) clkSample(t0, t1, r.date); return r; }
+function jamSyReset() { JAM.sy = { seq: (JAM.sy && JAM.sy.seq || 0) + 1, ph: S.playing ? 'play' : 'pause', base: srvNow(), off: S.pos || 0, k: S.cur ? keyOf(S.cur) : '', rdy: new Set(), t0: 0, hostRdy: false }; }
+// «держим» трек: грузится без звука, на первом же звуке — пауза в начале
+function holdBegin(seq) {
+  if (!JAM.hold) { JAM.hv = S.set.vol; ls.set('pw_hv', JAM.hv); S.set.vol = 0; try { S.engine && E[S.engine].vol(0); } catch {} }
+  JAM.hold = { seq, k: '', ready: false };
+}
+function holdEnd() {
+  if (!JAM.hold && JAM.hv == null) return; JAM.hold = null;
+  if (JAM.hv != null) { S.set.vol = JAM.hv; JAM.hv = null; ls.set('pw_hv', null); try { S.engine && E[S.engine].vol(S.set.vol); } catch {} }
+}
+{ const _sp = setPlaying; setPlaying = function (on) {
+    const h = JAM.hold;
+    if (on && h && !h.ready && S.cur && keyOf(S.cur) === h.k) { h.ready = true; WD.want = false; try { E[S.engine].pause(); } catch {} _sp(false); try { E[S.engine].seek(0); } catch {} S.pos = 0; setTimeout(jamHeld, 0); return; }
+    _sp(on);
+  }; }
+function jamHeld() {
+  if (!JAM.on) return holdEnd();
+  if (JAM.role === 'host') { JAM.sy.hostRdy = true; jamTryStart(); }
+  else if (JAM.state) jamGuestSync(JAM.state);
+}
+// момент старта: base — время сервера, когда позиция равна off
+function jamStartAt(base, off) {
+  clearTimeout(JAM.goT);
+  const fire = () => { JAM.goT = 0; holdEnd(); const want = off + Math.max(0, srvNow() - base) / 1000;
+    try { if (want > .3) E[S.engine].seek(want); E[S.engine].play(); } catch {} WD.want = true; WD.mark(); JAM.lastFix = Date.now(); };
+  const d = base - srvNow(); if (d > 25) JAM.goT = setTimeout(fire, d); else fire();
+}
+// ведущий: все готовы (или прошло 10 с) — назначаем старт
+function jamTryStart() {
+  const y = JAM.sy; if (!JAM.on || JAM.role !== 'host' || y.ph !== 'prep' || !y.hostRdy) return;
+  const need = [...JAM.members.keys()], all = need.every(l => y.rdy.has(l));
+  if (!all && Date.now() - y.t0 < 10000) return;
+  y.ph = 'play'; y.off = 0; y.base = srvNow() + (need.length ? 2600 : 200);
+  jamPush(true); jamStartAt(y.base, 0); renderJam(true);
+}
+// гость: что делать по состоянию ведущего
+const jamPlayable = t => t && t.alt && /^(yt|sc)$/.test(t.alt.src) ? { ...t, src: t.alt.src, id: t.alt.id, spId: undefined } : { ...t };
+function jamLoad0() { _loadAtRaw(0, true); }
+function jamGuestSync(st) {
+  if (!st.track || JAM.role !== 'guest') return;
+  if (st.seq !== JAM.gseq || !S.cur || keyOf(S.cur) !== JAM.gk) {                 // новый трек — грузим заранее без звука
+    JAM.gseq = st.seq; JAM.sentRdy = null; clearTimeout(JAM.goT); JAM.goT = 0;
+    S.queue = [jamPlayable(st.track), ...(st.next || []).map(jamPlayable)]; S.qi = 0;
+    holdBegin(st.seq); JAM.hold.k = keyOf(S.queue[0]); jamLoad0(); JAM.gk = keyOf(S.cur);
+    jamWarm(S.queue.slice(1)); return;
+  }
+  const nx = (st.next || []).map(jamPlayable);
+  if (JSON.stringify(nx.map(keyOf)) !== JSON.stringify(S.queue.slice(S.qi + 1).map(keyOf))) { S.queue = [S.cur, ...nx]; S.qi = 0; saveQueue(); renderQueue(); jamWarm(nx); }
+  const h = JAM.hold;
+  if (h) {
+    if (!h.ready) return;                                                            // ещё грузится
+    if (st.ph === 'prep') { if (JAM.sentRdy !== st.seq) { JAM.sentRdy = st.seq; jamSend({ t: 'rdy', seq: st.seq }); } return; }
+    if (st.ph === 'play' && !JAM.goT) jamStartAt(st.base, st.off);
+    return;
+  }
+  if (st.ph === 'pause') { if (S.playing) { WD.want = false; E[S.engine].pause(); } if (Math.abs(S.pos - st.off) > 2) E[S.engine].seek(st.off); return; }
+  if (st.ph === 'play' && !JAM.gPause && !JAM.goT) {
+    const want = st.off + (srvNow() - st.base) / 1000;
+    if (want < 0) return jamStartAt(st.base, st.off);
+    if (!S.playing) { E[S.engine].seek(want); E[S.engine].play(); WD.want = true; WD.mark(); JAM.lastFix = Date.now(); return; }
+    if (Math.abs(S.pos - want) > 1.6 && Date.now() - (JAM.lastFix || 0) > 6000) { JAM.lastFix = Date.now(); E[S.engine].seek(want + .2); }
+  }
+}
+// заранее готовим следующие треки комнаты: подбор для Spotify и начало потока SoundCloud
+async function jamWarm(list) {
+  const tok = JAM.warmTok = (JAM.warmTok || 0) + 1;
+  for (const [n, t] of (list || []).slice(0, 6).entries()) {
+    if (tok !== JAM.warmTok || !JAM.on) return;
+    try {
+      let id = t.src === 'sc' ? t.id : null;
+      if (t.src === 'sp' && !spPrem()) { const m = await spMatch(t); id = m && m.src === 'sc' ? m.id : null; }
+      if (id && n < 2 && PW.scStream && S.set.scDirect !== false && window.MediaSource) await segPrefetch(id);
+    } catch {}
+  }
+}
+// циклы: опрос раз в секунду, пока ждём старта, иначе раз в 3 с; сердцебиение
+function jamHostLoops() {
+  clearInterval(JAM.poll); clearInterval(JAM.beat); clearInterval(JAM.tick);
+  JAM.poll = setInterval(() => { if (JAM.sy.ph === 'prep' || Date.now() - (JAM.lastPoll || 0) >= 2900) jamHostPoll(); }, 1000);
+  JAM.beat = setInterval(() => jamPush(true), 15000);
+  JAM.tick = setInterval(jamHostTick, 500);
+}
+function jamGuestLoops() {
+  clearInterval(JAM.poll); clearInterval(JAM.hbT);
+  JAM.poll = setInterval(() => { const st = JAM.state, fast = !st || st.ph === 'prep' || (JAM.hold && st.ph !== 'pause'); if (fast || Date.now() - (JAM.lastPoll || 0) >= 2900) jamGuestPoll(); }, 1000);
+  JAM.hbT = setInterval(() => JAM.on && jamSend({ t: 'hb' }), 30000);
+}
+// ведущий: пауза/продолжение/перемотка/смена трека без гостей — сразу в комнату; отвалившиеся гости
+function jamHostTick() {
+  if (!JAM.on || JAM.role !== 'host') return; const y = JAM.sy;
+  if (y.ph === 'prep') return jamTryStart();
+  if (JAM.hold || JAM.goT) return;
+  const k = S.cur ? keyOf(S.cur) : '', now = srvNow();
+  if (k !== y.k) { y.seq++; y.k = k; y.ph = S.playing ? 'play' : 'pause'; y.off = S.pos || 0; y.base = now; jamWarm(S.queue.slice(S.qi + 1)); return jamPush(true); }
+  if (y.ph === 'play' && !S.playing) { y.ph = 'pause'; y.off = S.pos || 0; return jamPush(true); }
+  if (y.ph === 'pause' && S.playing) { y.ph = 'play'; y.off = S.pos || 0; y.base = now; return jamPush(true); }
+  if (y.ph === 'play' && Math.abs((S.pos || 0) - (y.off + (now - y.base) / 1000)) > 2.5) { y.off = S.pos || 0; y.base = now; return jamPush(true); }
+  if (!(JAM.tickN = (JAM.tickN || 0) + 1) || JAM.tickN % 10) return;
+  let ch = false; for (const [l, m] of JAM.members) if (Date.now() - (m.at || 0) > 100e3) { JAM.members.delete(l); JAM.chat.push({ s: 1, x: l + ' отключился', at: Date.now() }); ch = true; }
+  if (ch) { jamPush(true); renderJam(true); }
+}
+function jamKick(l) {
+  if (!JAM.on || JAM.role !== 'host') return;
+  JAM.members.delete(l); JAM.guests.delete(l); JAM.kicked.add(l); JAM.invited.delete(l); JAM.mix.delete(l);
+  JAM.chat.push({ s: 1, x: l + ' убран из комнаты', at: Date.now() }); jamPush(true); renderJam(true); toast(l + ' убран из комнаты', true);
+}
+// загрузка трека у ведущего: если в комнате есть гости — сначала все грузят, потом общий старт
+var _loadAtRaw = loadAt;
+loadAt = function (i, play) {
+  if (JAM.on && JAM.role === 'guest') { if (JAM.int) return _loadAtRaw(i, play); return toast('Ты в комнате — треки выбирает ведущий. Добавь свой через «⋯» → «Добавить в комнату»', true); }
+  const hold = JAM.on && JAM.role === 'host' && play && JAM.members.size > 0 && S.queue.length;
+  if (hold) { const y = JAM.sy; y.seq++; y.ph = 'prep'; y.rdy = new Set(); y.t0 = Date.now(); y.hostRdy = false; clearTimeout(JAM.goT); JAM.goT = 0; holdBegin(y.seq); }
+  _loadAtRaw(i, play);
+  if (hold) { JAM.hold.k = S.cur ? keyOf(S.cur) : ''; JAM.sy.k = JAM.hold.k; jamPush(true); renderJam(true); jamWarm(S.queue.slice(S.qi + 1)); }
+};
+{ const r0 = jamLoad0; jamLoad0 = function () { JAM.int = true; try { r0(); } finally { JAM.int = false; } }; }
+// гость сам не переключает и не пропускает треки
+{ const qs = quietSkip; quietSkip = function (t) {
+    if (!(JAM.on && JAM.role === 'guest')) return qs(t);
+    if (t && S.cur !== t) return; WD.want = false;
+    if (JAM.hold && !JAM.hold.ready) { JAM.hold.ready = true; jamSend({ t: 'rdy', seq: JAM.hold.seq, fail: 1 }); JAM.sentRdy = JAM.hold.seq; }
+    toast('Этот трек у тебя не загрузился — ждём следующий', true); }; }
+{ const oe = onEnded; onEnded = function () { if (JAM.on && JAM.role === 'guest') { WD.want = false; return setPlaying(false); } return oe(); }; }
+{ const nx = next; next = function (auto) { if (JAM.on && JAM.role === 'guest') { if (!auto) jamGuestCmd({ t: 'ctl', a: 'next' }); return; } return nx(auto); }; }
+{ const pv = prev; prev = function () { if (JAM.on && JAM.role === 'guest') return jamGuestCmd({ t: 'ctl', a: 'prev' }); return pv(); }; }
+{ const tg = toggle; toggle = function () {
+    if (!(JAM.on && JAM.role === 'guest')) return tg();
+    if (S.playing) { JAM.gPause = true; WD.want = false; return E[S.engine].pause(); }
+    JAM.gPause = false; const st = JAM.state; if (st && st.v >= 3 && st.ph === 'play') { const want = st.off + (srvNow() - st.base) / 1000; E[S.engine].seek(want); E[S.engine].play(); WD.want = true; WD.mark(); JAM.lastFix = Date.now(); return; }
+    return tg(); }; }
+{ const pl = playList; playList = function (list, i = 0, shuffle, keepRadio) {
+    if (JAM.on && JAM.role === 'guest' && list && list.length) { const t = shuffle ? list[Math.floor(Math.random() * list.length)] : list[i]; return jamSuggest(t); }
+    return pl(list, i, shuffle, keepRadio); }; }
+// громкость не должна остаться нулевой, если программу закрыли во время загрузки трека в комнате
+{ const hv = ls.get('pw_hv', null); if (hv != null && S.set) { S.set.vol = hv; ls.set('pw_hv', null); try { saveSet(); } catch {} } }
+
 /* ======================= 3.6.6: панели «Комната» и «Друзья» (как всплывающие окна), личные сообщения, уведомления ======================= */
 const POP = { mode: null, view: 'list', dm: null, creating: false };
 const DMS = { m: ls.get('pw_dms', {}), unread: ls.get('pw_dmu', {}) };
@@ -2588,7 +2757,7 @@ async function roomInviteFriend(l) {
   if (!JAM.on) { await jamOpen({ name: 'Комната ' + S.gh.login, perms: { add: true, edit: false, ctl: false } }); }
   else if (JAM.role !== 'host') return toast('Звать друзей может ведущий', true);
   if (!JAM.on) return;
-  await socInvite(l); (JAM.invited || (JAM.invited = new Set())).add(l); if (POP.mode === 'room') roomRender(true); else popOpen('room', 'room');
+  if (JAM.kicked.delete(l)) await jamPush(true); await socInvite(l); JAM.invited.set(l, Date.now()); toast('Приглашение отправлено: ' + frName(l), true); if (POP.mode === 'room') roomRender(true); else popOpen('room', 'room');
 }
 function roomRender(keep) {
   const el = popEl(); if (POP.mode !== 'room') return;
@@ -2631,22 +2800,25 @@ function roomRender(keep) {
   if (POP.view === 'invite') {
     const inRoom = new Set(people.map(p => p.l));
     el.innerHTML = `<div class="sp-h"><button class="sp-back" data-back>‹</button><b>Пригласить</b><button class="sp-x" data-x>✕</button></div><div class="sp-body">
-      ${frs.length ? frs.map(x => frRow(x, inRoom.has(x[0]) ? '<span class="fr-tag">в комнате</span>' : (JAM.invited && JAM.invited.has(x[0])) ? '<span class="fr-tag">позван</span>' : `<button class="btn sm" data-call="${esc(x[0])}">Позвать</button>`)).join('') : '<div class="sp-empty sm"><p>Друзей пока нет.</p></div>'}</div>`;
+      ${frs.length ? frs.map(x => frRow(x, inRoom.has(x[0]) ? `<span class="fr-tag in">в комнате</span><button class="btn ghost sm" data-kick="${esc(x[0])}">Убрать</button>` : (Date.now() - (JAM.invited.get(x[0]) || 0) < 25e3) ? '<span class="fr-tag ok">✓ позван</span>' : `<button class="btn sm" data-call="${esc(x[0])}">${JAM.invited.has(x[0]) ? 'Позвать ещё раз' : 'Позвать'}</button>`)).join('') : '<div class="sp-empty sm"><p>Друзей пока нет.</p></div>'}</div>`;
     el.querySelector('[data-x]').onclick = popClose; el.querySelector('[data-back]').onclick = () => { POP.view = 'room'; roomRender(); };
     el.querySelectorAll('[data-call]').forEach(b => b.onclick = () => { b.disabled = true; b.textContent = 'Зову…'; roomInviteFriend(b.dataset.call); });
+    el.querySelectorAll('[data-kick]').forEach(b => b.onclick = () => jamKick(b.dataset.kick));
+    clearTimeout(JAM.invT); if ([...JAM.invited.values()].some(t => Date.now() - t < 25e3)) JAM.invT = setTimeout(() => POP.mode === 'room' && POP.view === 'invite' && roomRender(true), 25e3);
     return;
   }
   el.innerHTML = `<div class="sp-h jm-h"><div class="sp-ht"><b class="nt">${esc(st.name || 'Комната')}</b><small>${host ? 'ты ведущий' : 'ведущий ' + esc(st.host || '')}</small></div><button class="sp-x" data-x>✕</button></div>
-    <div class="jm-now">${t ? `${avImg(t.cover)}<div class="jm-nt"><b class="nt">${esc(t.title)}</b><small class="nt">${esc(t.artist || '')}</small>${t.by ? `<small class="jm-byl">добавил ${esc(t.by)}</small>` : ''}</div>` : '<div class="jm-nt"><b>Пока тишина</b><small>включи трек</small></div>'}
+    <div class="jm-now">${t ? `${avImg(t.cover)}<div class="jm-nt"><b class="nt">${esc(t.title)}</b><small class="nt">${esc(t.artist || '')}</small>${t.by ? `<small class="jm-byl">добавил ${esc(t.by)}</small>` : ''}${(host ? JAM.sy.ph : st.ph) === 'prep' ? `<small class="jm-wait"><i></i>загружаем у всех${host && JAM.members.size ? ` · ${JAM.sy.rdy.size + (JAM.sy.hostRdy ? 1 : 0)} из ${JAM.members.size + 1}` : ''}</small>` : ''}</div>` : '<div class="jm-nt"><b>Пока тишина</b><small>включи трек</small></div>'}
       ${canCtl ? `<button class="jm-pp" data-c="toggle">${icx(st.playing ? 'pause' : 'play')}</button>` : `<i class="jm-st">${st.playing ? 'играет' : 'пауза'}</i>`}</div>
     <div class="jm-bar"><div class="jm-avs">${people.slice(0, 4).map(p => avImg(p.a)).join('')}<b>${people.length}</b></div>${host ? `<button class="btn sm" id="jmInv">${icx('users')}Пригласить</button>` : ''}<button class="btn ghost sm jm-end" id="jEnd">${host ? 'Завершить' : 'Выйти'}</button></div>
     <div class="jm-tabs"><button data-tab="q" class="${JAM.tab === 'q' ? 'on' : ''}">Очередь <small>${q.length}</small></button><button data-tab="c" class="${JAM.tab === 'c' ? 'on' : ''}">Чат${(st.chat || []).filter(c => !c.s).length ? ` <small>${(st.chat || []).filter(c => !c.s).length}</small>` : ''}</button><button data-tab="m" class="${JAM.tab === 'm' ? 'on' : ''}">Участники</button></div>
     <div class="sp-body jm-body">${JAM.tab === 'q' ? `${jamMixCard(st, host, people)}${q.length ? q.map((x, i) => `<div class="jm-r">${avImg(x.cover)}<div class="jm-nt"><b class="nt">${esc(x.title)}</b><small class="nt">${esc(x.artist || '')}</small><small class="jm-byl">${icx('user')}${esc(x.by || st.host || '')}</small></div>${canEdit ? `<div class="jm-qa"><button class="ic" data-q="up" data-i="${i}">↑</button><button class="ic" data-q="down" data-i="${i}">↓</button><button class="ic" data-q="del" data-i="${i}">✕</button></div>` : ''}</div>`).join('') : '<p class="sp-note">Очередь пустая</p>'}`
       : JAM.tab === 'c' ? `<div class="jm-chat">${chat.length ? chat.map(c => c.s ? `<div class="jm-sys">${esc(c.x)}</div>` : `<div class="sp-m ${c.u === me ? 'me' : ''} ${c.p ? 'pend' : ''}${c.tr ? ' trm' : ''}${msgAnim('jam:' + JAM.id, c.u === me ? { ...c, at: c.p ? c.at : c.at } : c)}">${c.u === me ? '' : avImg(c.a)}<div>${c.u === me ? '' : `<b>${esc(c.u)}</b>`}${msgBody(c)}<small>${new Date(c.at).toTimeString().slice(0, 5)}</small></div></div>`).join('') : '<p class="sp-note">Сообщений пока нет — начни первым</p>'}</div>`
-      : `${people.map(p => `<div class="jm-r">${avImg(p.a, 'round')}<div class="jm-nt"><b>${esc(p.l || '')}${CROWN[p.l] ? ' <span class="fr-cr">' + crownSvg + '</span>' : ''}</b><small>${p.host ? 'ведущий' : 'гость'}</small></div></div>`).join('')}<p class="sp-note">Гости могут: ${[perms.add && 'добавлять треки', perms.edit && 'менять очередь', perms.ctl && 'управлять плеером'].filter(Boolean).join(', ') || 'только слушать и писать в чат'}.</p>`}</div>
+      : `${people.map(p => `<div class="jm-r">${avImg(p.a, 'round')}<div class="jm-nt"><b>${esc(p.l || '')}${CROWN[p.l] ? ' <span class="fr-cr">' + crownSvg + '</span>' : ''}</b><small>${p.host ? 'ведущий' : 'гость'}</small></div>${host && !p.host ? `<button class="btn ghost sm" data-kick="${esc(p.l)}">Убрать</button>` : ''}</div>`).join('')}<p class="sp-note">Гости могут: ${[perms.add && 'добавлять треки', perms.edit && 'менять очередь', perms.ctl && 'управлять плеером'].filter(Boolean).join(', ') || 'только слушать и писать в чат'}.</p>`}</div>
     ${JAM.tab === 'c' ? '<div class="sp-in"><button class="sp-plus" data-share title="Поделиться треком">' + PLUSI + '</button><input id="jmMsg" placeholder="Сообщение" maxlength="400" spellcheck="false" autocomplete="off"><button class="sp-send" id="jmSend" title="Отправить">' + SENDI + '</button></div>' : (host || perms.add) ? `<button class="btn ghost jm-add" id="jmAdd">${icx('plus')}Добавить треки</button>` : ''}`;
   el.querySelector('[data-x]').onclick = popClose;
   if ($('jmMix')) $('jmMix').onclick = () => host ? jamMixAll() : jamSendPicks();
+  el.querySelectorAll('[data-kick]').forEach(b => b.onclick = () => { if (confirm('Убрать ' + b.dataset.kick + ' из комнаты?')) jamKick(b.dataset.kick); });
   $('jEnd').onclick = () => { if (host && !confirm('Завершить комнату для всех?')) return; jamLeave(); };
   if ($('jmInv')) $('jmInv').onclick = () => { POP.view = 'invite'; roomRender(); };
   el.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { JAM.tab = b.dataset.tab; roomRender(); if (JAM.tab === 'c') setTimeout(() => $('jmMsg') && $('jmMsg').focus(), 30); });
@@ -3505,7 +3677,7 @@ setTimeout(splashDone, 6000);   // на всякий случай — не де�
     if (E[t.src] && t.src !== 'file') E[t.src].load(t, false);
     renderQueue();
   }
-  if (S.gh && await PW.ghHas()) { ghSync(true); const j = ls.get('pw_jam', null); if (j && j.role === 'guest') jamJoin(j.id); else if (j && j.role === 'host') { Object.assign(JAM, { on: true, role: 'host', id: j.id, since: Date.now(), seen: new Set(), guests: new Map(), members: new Map(), mix: new Map(), chat: [], name: j.name || 'Комната', perms: j.perms || JAM.perms }); JAM.beat = setInterval(() => jamPush(true), 15000); JAM.poll = setInterval(jamHostPoll, 3000); } }
+  if (S.gh && await PW.ghHas()) { ghSync(true); const j = ls.get('pw_jam', null); if (j && j.role === 'guest') jamJoin(j.id); else if (j && j.role === 'host') { Object.assign(JAM, { on: true, role: 'host', id: j.id, since: Date.now(), seen: new Set(), guests: new Map(), members: new Map(), mix: new Map(), chat: [], name: j.name || 'Комната', perms: j.perms || JAM.perms, kicked: new Set(), invited: new Map() }); jamSyReset(); jamPush(true); jamHostLoops(); } }
   else if (S.gh) { S.gh = null; ls.set('pw_gh', null); renderAcc(); }
 })();
 setTimeout(() => { try { renderNow(); } catch {} }, 600);
