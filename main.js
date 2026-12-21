@@ -1526,7 +1526,10 @@ function sleepWake() { clearTimeout(sleepT); if (!sleeping) return; sleeping = f
 // состояние плеера из главного окна → трей, мини-плеер, панель задач
 ipcMain.on('player:state', (_, st) => {
   if (!st || typeof st !== 'object') return;
-  const s = { title: String(st.title || '').slice(0, 200), artist: String(st.artist || '').slice(0, 200), cover: /^https:\/\//.test(st.cover || '') ? String(st.cover).slice(0, 500) : '', playing: !!st.playing, pos: +st.pos || 0, dur: +st.dur || 0, liked: !!st.liked, vol: Math.max(0, Math.min(1, +st.vol || 0)), tint: /^\d{1,3},\d{1,3},\d{1,3}$/.test(st.tint || '') ? st.tint : '', shuffle: !!st.shuffle, repeat: /^(off|all|one)$/.test(st.repeat) ? st.repeat : 'off', key: String(st.key || '').slice(0, 300) };
+  const s = { title: String(st.title || '').slice(0, 200), artist: String(st.artist || '').slice(0, 200), cover: /^https:\/\//.test(st.cover || '') ? String(st.cover).slice(0, 500) : '', playing: !!st.playing, pos: +st.pos || 0, dur: +st.dur || 0, liked: !!st.liked, vol: Math.max(0, Math.min(1, +st.vol || 0)), tint: /^\d{1,3},\d{1,3},\d{1,3}$/.test(st.tint || '') ? st.tint : '', shuffle: !!st.shuffle, repeat: /^(off|all|one)$/.test(st.repeat) ? st.repeat : 'off', key: String(st.key || '').slice(0, 300),
+    jam: st.jam && typeof st.jam === 'object' ? { name: String(st.jam.name || '').slice(0, 60), role: st.jam.role === 'host' ? 'host' : 'guest', host: String(st.jam.host || '').slice(0, 40), me: String(st.jam.me || '').slice(0, 40), n: Math.max(1, Math.min(99, +st.jam.n | 0)),
+      avs: (Array.isArray(st.jam.avs) ? st.jam.avs : []).filter(a => /^https:\/\//.test(a || '')).slice(0, 4).map(a => String(a).slice(0, 300)),
+      chat: (Array.isArray(st.jam.chat) ? st.jam.chat : []).slice(-8).map(c => ({ u: String((c && c.u) || '').slice(0, 40), x: String((c && c.x) || '').slice(0, 200), at: +(c && c.at) || 0, a: /^https:\/\//.test((c && c.a) || '') ? String(c.a).slice(0, 300) : '' })) } : null };
   miniLast = s;
   if (s.title !== trayState.title || s.playing !== trayState.playing) { trayState = { title: s.title ? s.title + (s.artist ? ' — ' + s.artist : '') : '', playing: s.playing }; trayMenu(); }
   if (miniOk()) MINI.webContents.send('mini:state', s);

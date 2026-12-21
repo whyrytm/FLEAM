@@ -64,7 +64,7 @@ function applyState() {
   $('shuf').classList.toggle('on', !!st.shuffle);
   $('td').textContent = $('ptd').textContent = fmt(st.dur);
   if (!dragVol) document.querySelectorAll('.vol').forEach(v => { v.value = st.vol; v.style.setProperty('--v', st.vol * 100 + '%'); });
-  applyLook();
+  applyLook(); jamPaint();
 }
 // ---------- кнопки ----------
 document.addEventListener('click', e => {
@@ -126,8 +126,8 @@ $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab
 function openTab(t) {
   if (panel && t !== tab) uiSnd('tick');
   tab = t; document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
-  for (const k of ['q', 's', 'l', 'v']) { const el = $('tb-' + k); el.hidden = k !== t; if (k === t) { el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); } }
-  if (t === 'q') loadQueue(); if (t === 'l') loadLyr(true); if (t === 'v') renderCust(); if (t === 's') setTimeout(() => $('sq').focus(), 50);
+  for (const k of ['q', 's', 'l', 'v', 'j']) { const el = $('tb-' + k); el.hidden = k !== t; if (k === t) { el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); } }
+  if (t === 'j') { $('jmBub') && $('jmBub').classList.remove('on'); jamList(); setTimeout(() => $('jmq') && $('jmq').focus(), 50); } if (t === 'q') loadQueue(); if (t === 'l') loadLyr(true); if (t === 'v') renderCust(); if (t === 's') setTimeout(() => $('sq').focus(), 50);
 }
 const row = (x, extra = '') => `<div class="row${x.cur ? ' cur' : ''}" data-i="${x.i}"><img src="${esc(x.cover || 'img/cover.svg')}" alt="" loading="lazy"><div class="meta"><b>${esc(x.title)}</b><small>${esc(x.artist)}</small></div>${x.cur ? '<span class="eqm"><b></b><b></b><b></b></span>' : extra}</div>`;
 async function loadQueue() {
@@ -362,3 +362,36 @@ if (SCENE) (() => {
 })();
 
 addEventListener('pointermove', () => idleWake(), { passive: true });
+
+// ---------- 3.6.6: комната в мини-плеере — значок с друзьями, всплывающие сообщения, вкладка с чатом ----------
+let jmSeen = 0, jmBubT = 0;
+function jamEls() {
+  if ($('jmPill')) return;
+  const w = $('w');
+  w.insertAdjacentHTML('beforeend', '<button class="jm-pill" id="jmPill" title="Открыть комнату"><span class="jm-avs" id="jmAvs"></span><b id="jmN"></b></button><div class="jm-bub" id="jmBub"></div>');
+  $('tabs').insertAdjacentHTML('beforeend', '<button data-tab="j" id="jmTab" hidden>Комната</button>');
+  $('tb-v').insertAdjacentHTML('afterend', '<div class="tb" id="tb-j" hidden><div class="list jm-list" id="jml"></div><div class="jm-in"><input id="jmq" placeholder="Сообщение" maxlength="200" autocomplete="off" spellcheck="false"><button id="jms" title="Отправить"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19.5V4.6M5.6 11 12 4.6 18.4 11"/></svg></button></div></div>');
+  $('jmPill').onclick = e => { e.stopPropagation(); if (window.mini) { mini.cmd('open'); mini.req('jamopen'); } };
+  const send = () => { const v = $('jmq').value.trim(); if (!v || !window.mini) return; $('jmq').value = ''; $('jmq').parentNode.classList.remove('has'); const b = $('jms'); b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); mini.req('jamchat', v); };
+  $('jmq').addEventListener('input', () => $('jmq').parentNode.classList.toggle('has', !!$('jmq').value.trim()));
+  $('jms').onclick = send; $('jmq').addEventListener('keydown', e => { if (e.key === 'Enter') send(); e.stopPropagation(); });
+}
+const JM_SEEN = new Set(); let jmWarm = false;
+function jamList() {
+  const j = st.jam, el = $('jml'); if (!el) return;
+  el.innerHTML = j && j.chat && j.chat.length ? j.chat.map(c => { const k = c.u + '|' + c.at + '|' + c.x, nw = jmWarm && !JM_SEEN.has(k); JM_SEEN.add(k); return `<div class="jm-msg ${c.u === j.me ? 'me' : ''}${nw ? ' nw' : ''}">${c.a ? `<img src="${esc(c.a)}" alt="">` : '<i class="jm-ph"></i>'}<div><b>${esc(c.u)}</b><p>${esc(c.x)}</p></div></div>`; }).join('') : '<div class="emp">Сообщений пока нет — напиши первым</div>'; jmWarm = true;
+  el.scrollTop = el.scrollHeight;
+}
+function jamPaint() {
+  jamEls(); const j = st.jam, on = !!j;
+  document.body.classList.toggle('in-jam', on); $('jmTab').hidden = !on;
+  if (!on) { if (tab === 'j' && panel) openTab('q'); $('jmBub').classList.remove('on'); return; }
+  $('jmAvs').innerHTML = (j.avs || []).slice(0, 3).map(a => `<img src="${esc(a)}" alt="">`).join('');
+  $('jmN').textContent = (j.role === 'host' ? 'Твоя комната' : 'Комната') + ' · ' + j.n;
+  const last = (j.chat || []).slice(-1)[0];
+  if (last && last.at > jmSeen) {
+    const fresh = jmSeen > 0; jmSeen = last.at;
+    if (fresh && last.u !== j.me && !(panel && tab === 'j')) { const b = $('jmBub'); b.innerHTML = `${last.a ? `<img src="${esc(last.a)}" alt="">` : ''}<div><b>${esc(last.u)}</b><p>${esc(last.x)}</p></div>`; b.classList.remove('on'); void b.offsetWidth; b.classList.add('on'); clearTimeout(jmBubT); jmBubT = setTimeout(() => b.classList.remove('on'), 5500); if (typeof uiSnd === 'function') uiSnd('pop'); }
+  }
+  if (panel && tab === 'j') jamList();
+}

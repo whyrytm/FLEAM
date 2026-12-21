@@ -253,3 +253,44 @@ html.scene .L-card .meta b { font-size: 13px; } html.scene .L-card .meta small {
 html.scene .L-card .vl { width: 70px; }
 html.scene .s-text .L-card .meta b, html.scene .s-text.L-card .meta b { font-size: 18px; }
 html.scene .s-retro.L-card .led { height: 39px; } html.scene .s-retro.L-card .pl { padding-top: 51px; } html.scene .s-retro.L-card .art { width: 61px; height: 61px; }
+
+/* ===== 3.6.6: комната в мини-плеере ===== */
+.jm-pill { position: absolute; left: 8px; top: 6px; z-index: 6; display: none; align-items: center; gap: 6px; padding: 3px 9px 3px 4px; border-radius: 999px;
+  background: rgba(10,10,12,.72); border: 1px solid rgba(74,222,128,.55); box-shadow: 0 0 12px rgba(74,222,128,.25); color: #fff; font: 700 10.5px/1 Manrope, sans-serif; cursor: pointer; transition: transform .2s; }
+.jm-pill:hover { transform: scale(1.05); }
+body.in-jam .jm-pill { display: inline-flex; animation: jmIn .4s cubic-bezier(.2,.9,.25,1) both; }
+@keyframes jmIn { from { opacity: 0; transform: translateY(-6px); } }
+.jm-pill .jm-avs { display: flex; }
+.jm-pill .jm-avs img { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid #111; margin-left: -5px; object-fit: cover; }
+.jm-pill .jm-avs img:first-child { margin-left: 0; }
+.jm-bub { position: absolute; left: 8px; right: 8px; bottom: calc(100% - 4px); z-index: 7; display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 14px; pointer-events: none;
+  background: rgba(14,14,16,.92); border: 1px solid rgba(255,255,255,.14); color: #fff; opacity: 0; transform: translateY(8px) scale(.96); transition: opacity .3s, transform .35s cubic-bezier(.2,.9,.25,1); }
+.jm-bub.on { opacity: 1; transform: none; }
+.jm-bub img { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; }
+.jm-bub b { font-size: 11px; opacity: .7; }
+.jm-bub p { margin: 0; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jm-bub div { min-width: 0; }
+.jm-list { display: flex; flex-direction: column; gap: 6px; }
+.jm-msg { display: flex; gap: 7px; align-items: flex-start; }
+.jm-msg img, .jm-ph { width: 22px; height: 22px; border-radius: 50%; flex: 0 0 22px; object-fit: cover; background: rgba(255,255,255,.15); }
+.jm-msg b { font-size: 10.5px; opacity: .6; }
+.jm-msg p { margin: 1px 0 0; padding: 5px 9px; border-radius: 10px; background: rgba(255,255,255,.08); font-size: 12px; word-break: break-word; }
+.jm-msg.me { flex-direction: row-reverse; }
+.jm-msg.me p { background: rgba(255,255,255,.85); color: #111; }
+.jm-in { display: flex; gap: 6px; margin-top: 8px; }
+.jm-in input { flex: 1; min-width: 0; }
+.jm-in button { width: 32px; border-radius: 50%; background: #fff; color: #111; }
+.jm-bub { top: 32px; bottom: auto; transform: translateY(-8px) scale(.96); }
+.w.P .jm-pill { display: none !important; }
+.jm-in button { display: grid; place-items: center; color: #111; height: 32px; flex: 0 0 32px; padding: 0; }
+.jm-in input { border-radius: 999px; padding: 7px 12px; }
+.jm-in { align-items: center; }
+.jm-in input { background: rgba(255,255,255,.08) !important; border: 1px solid rgba(255,255,255,.1) !important; outline: none !important; box-shadow: none !important; color: #fff; border-radius: 999px; padding: 8px 14px; font: 500 12.5px Manrope, sans-serif; transition: background .2s, border-color .2s; }
+.jm-in input:focus { background: rgba(255,255,255,.12) !important; border-color: rgba(255,255,255,.22) !important; }
+.jm-in button { width: 34px; height: 34px; flex: 0 0 34px; border-radius: 50%; background: #efefef; color: #111; opacity: .4; transition: opacity .2s, transform .2s; }
+.jm-in.has button, .jm-in:focus-within button { opacity: 1; }
+.jm-in button.go svg { animation: sendGo .5s cubic-bezier(.3,.7,.3,1); }
+@keyframes sendGo { 0% { transform: none; } 40% { transform: translateY(-16px); opacity: 0; } 41% { transform: translateY(14px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+.jm-msg.nw { animation: jmNw .42s cubic-bezier(.2,.9,.25,1.15) both; transform-origin: bottom left; }
+.jm-msg.me.nw { transform-origin: bottom right; }
+@keyframes jmNw { from { opacity: 0; transform: translateY(12px) scale(.7); } }
