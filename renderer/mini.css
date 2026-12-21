@@ -350,3 +350,19 @@ button:active { scale: .9; }
 .jm-pill, body.in-jam .jm-pill { display: none !important; }
 .side .sd-room { display: none; color: #4ade80; }
 body.in-jam .side .sd-room { display: grid; }
+/* за меню можно схватиться и передвинуть виджет: полоска-ручка и промежутки между кнопками */
+.side { -webkit-app-region: drag; }
+.side button { -webkit-app-region: no-drag; }
+.sd-grab { -webkit-app-region: drag; display: grid; place-items: center; flex: 0 0 auto; width: 12px; align-self: stretch; cursor: grab; border-radius: 8px; transition: background .2s; }
+.sd-grab::before { content: ""; width: 4px; height: 18px; border-radius: 9px; background: rgba(255,255,255,.35); transition: background .2s; }
+.sd-grab:hover { background: rgba(255,255,255,.08); } .sd-grab:hover::before { background: rgba(255,255,255,.7); }
+.L-vert .sd-grab { flex: 0 0 100%; width: auto; height: 14px; }
+.L-vert .sd-grab::before { width: 22px; height: 4px; }
+.w.menu .side .sd-grab { animation: earBtn .3s cubic-bezier(.2,.9,.25,1.3) both; }
+/* уголок остаётся поверх открытого меню — им же меню и закрыть */
+.ear { z-index: 11; }
+.w.menu .ear i { opacity: .9; width: 16px; height: 16px; background: linear-gradient(225deg, rgba(var(--fg),.0) 49%, rgba(74,222,128,.8) 50%); }
+.w.edge-right.menu .ear i { background: linear-gradient(135deg, rgba(var(--fg),.0) 49%, rgba(74,222,128,.8) 50%); }
+.w:not(.L-vert):not(.edge-right) .side { right: 30px; top: 6px; }
+.w.edge-right:not(.L-vert) .side { left: 30px; top: 6px; }
+.w.L-vert .side { top: 26px; }

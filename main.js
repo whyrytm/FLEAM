@@ -1297,7 +1297,8 @@ function miniToggle(force) {
         const a = dr.disp.bounds, w = cur.bounds;
         const dir = w.x >= a.x + a.width ? 'right' : w.x + w.width <= a.x ? 'left' : w.y >= a.y + a.height ? 'bottom' : 'top';
         const pen = dir === 'right' ? c.x - w.x : dir === 'left' ? w.x + w.width - c.x : dir === 'bottom' ? c.y - w.y : w.y + w.height - c.y;
-        if (pen < 220) {   // случайно перескочил — возвращаем на свой экран и прилепляем к краю, к которому тянул
+        const curOn = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).id === cur.id;   // 3.6.8: мышка уже на другом экране — значит, переносишь нарочно
+        if (pen < 120 && !curOn) {   // случайно перескочил — возвращаем на свой экран и прилепляем к краю, к которому тянул
           const wa = dr.disp.workArea;
           bb = { ...bb, x: Math.max(wa.x, Math.min(bb.x, wa.x + wa.width - bb.width)), y: Math.max(wa.y, Math.min(bb.y, wa.y + wa.height - bb.height)) };
           MINI.setBounds(bb); side = dir;

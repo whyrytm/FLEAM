@@ -1107,3 +1107,9 @@ input[type=range]:active::-webkit-slider-thumb { scale: 1.4; }
 /* меньше работы для видеокарты: строки и карточки вне экрана не рисуются */
 .tr { content-visibility: auto; contain-intrinsic-size: auto 58px; }
 .page:not(.on) { content-visibility: hidden; }
+
+/* 3.6.8: узкое окно (второй монитор с крупным масштабом, окно на пол-экрана) — за шапку снова можно схватиться и перетащить */
+@media (max-width: 760px) {
+  .titlebar { -webkit-app-region: drag !important; padding-right: 150px !important; }
+  .titlebar button, .titlebar input, .titlebar a, .titlebar label, .titlebar .m-menu, .titlebar .tb-theme, .titlebar .tb-ic, .titlebar form { -webkit-app-region: no-drag; }
+}

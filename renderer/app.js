@@ -120,8 +120,12 @@ function modal(html) { clearTimeout(modalT); $('modal').classList.remove('out');
 // закрытие тоже плавное: окно уезжает вниз и гаснет
 function closeModal() { const m = $('modal'); if (!m.classList.contains('on')) return; m.classList.add('out'); clearTimeout(modalT); modalT = setTimeout(() => { m.classList.remove('on', 'out'); $('modalC').classList.remove('sc-modal'); }, 200); }
 $('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+// 3.6.8: повторное нажатие на ту же кнопку (аватар, «⋯» и т.д.) закрывает меню, а не открывает заново
+const MNU = { owner: null, down: null, closedBy: null, closedAt: 0 };
 function menu(x, y, items) {
   const m = $('menu');
+  if (MNU.closedBy && MNU.closedBy === MNU.down && Date.now() - MNU.closedAt < 600) { MNU.closedBy = null; return; }
+  MNU.owner = MNU.down;
   m.innerHTML = items.map((it, k) => it === '-' ? '<hr>' : `<button data-k="${k}"${it.ic ? ' class="mi-b"' : ''}>${it.ic ? `<img class="mi" src="img/ic/g-${it.ic}.svg" alt="">` : ''}<span>${it.label}</span></button>`).join('');
   clearTimeout(menuT); m.classList.remove('out'); m.classList.add('on');
   const r = m.getBoundingClientRect();
@@ -130,7 +134,11 @@ function menu(x, y, items) {
 }
 let menuT = 0;
 function menuClose() { const m = $('menu'); if (!m.classList.contains('on') || m.classList.contains('out')) return; m.classList.add('out'); clearTimeout(menuT); menuT = setTimeout(() => m.classList.remove('on', 'out'), 160); }
-document.addEventListener('mousedown', e => { if (!e.target.closest('#menu')) menuClose(); });
+document.addEventListener('mousedown', e => {
+  const b = e.target.closest('button, .tb-ic, [data-menu], .ava, #tbAva'); MNU.down = b;
+  if (e.target.closest('#menu')) return;
+  if ($('menu').classList.contains('on') && !$('menu').classList.contains('out')) { MNU.closedBy = b && b === MNU.owner ? b : null; MNU.closedAt = Date.now(); menuClose(); }
+}, true);
 
 /* ======================= ДВИЖКИ: файл / SoundCloud / Spotify ======================= */
 // Spotify включил трек, но звук не пошёл (защита Widevine) — объясняем и предлагаем варианты
