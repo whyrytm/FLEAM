@@ -115,18 +115,22 @@ const saveQueue = () => { ls.set('pw_queue', S.queue.slice(0, 300)); ls.set('pw_
 /* ======================= ПОДСКАЗКИ, МЕНЮ, ОКНА ======================= */
 let toastT;
 function toast(t, force) { if (S.set.toasts === false && !force) return; const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2400); }
-function modal(html) { $('modalC').innerHTML = html; $('modal').classList.add('on'); }
-function closeModal() { $('modal').classList.remove('on'); $('modalC').classList.remove('sc-modal'); }
+let modalT = 0;
+function modal(html) { clearTimeout(modalT); $('modal').classList.remove('out'); $('modalC').innerHTML = html; $('modal').classList.add('on'); }
+// закрытие тоже плавное: окно уезжает вниз и гаснет
+function closeModal() { const m = $('modal'); if (!m.classList.contains('on')) return; m.classList.add('out'); clearTimeout(modalT); modalT = setTimeout(() => { m.classList.remove('on', 'out'); $('modalC').classList.remove('sc-modal'); }, 200); }
 $('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
 function menu(x, y, items) {
   const m = $('menu');
   m.innerHTML = items.map((it, k) => it === '-' ? '<hr>' : `<button data-k="${k}"${it.ic ? ' class="mi-b"' : ''}>${it.ic ? `<img class="mi" src="img/ic/g-${it.ic}.svg" alt="">` : ''}<span>${it.label}</span></button>`).join('');
-  m.classList.add('on');
+  clearTimeout(menuT); m.classList.remove('out'); m.classList.add('on');
   const r = m.getBoundingClientRect();
   m.style.left = Math.min(x, innerWidth - r.width - 10) + 'px'; m.style.top = Math.min(y, innerHeight - r.height - 10) + 'px';
-  m.onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; m.classList.remove('on'); items[+b.dataset.k].fn(); };
+  m.onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; menuClose(); items[+b.dataset.k].fn(); };
 }
-document.addEventListener('mousedown', e => { if (!e.target.closest('#menu')) $('menu').classList.remove('on'); });
+let menuT = 0;
+function menuClose() { const m = $('menu'); if (!m.classList.contains('on') || m.classList.contains('out')) return; m.classList.add('out'); clearTimeout(menuT); menuT = setTimeout(() => m.classList.remove('on', 'out'), 160); }
+document.addEventListener('mousedown', e => { if (!e.target.closest('#menu')) menuClose(); });
 
 /* ======================= ДВИЖКИ: файл / SoundCloud / Spotify ======================= */
 // Spotify включил трек, но звук не пошёл (защита Widevine) — объясняем и предлагаем варианты
@@ -2468,6 +2472,7 @@ function holdEnd() {
     if (on && h && !h.ready && S.cur && keyOf(S.cur) === h.k) { h.ready = true; WD.want = false; try { E[S.engine].pause(); } catch {} _sp(false); try { E[S.engine].seek(0); } catch {} S.pos = 0; setTimeout(jamHeld, 0); return; }
     _sp(on);
   }; }
+{ const _sp2 = setPlaying; setPlaying = function (on) { const was = S.playing; _sp2(on); if (was !== S.playing) for (const id of ['bPlay']) { const b = $(id); if (b) { b.classList.remove('swap'); void b.offsetWidth; b.classList.add('swap'); } } }; }
 function jamHeld() {
   if (!JAM.on) return holdEnd();
   if (JAM.role === 'host') { JAM.sy.hostRdy = true; jamTryStart(); }
@@ -3429,7 +3434,8 @@ $('bShuf').onclick = () => { S.shuffle = !S.shuffle; $('bShuf').classList.toggle
 $('bRep').onclick = () => { S.repeat = S.repeat === 'off' ? 'all' : S.repeat === 'all' ? 'one' : 'off'; $('bRep').classList.toggle('act', S.repeat !== 'off'); $('bRep').classList.toggle('one', S.repeat === 'one'); toast({ off: 'Повтор выключен', all: '⟳ Повтор очереди', one: '⟳ Повтор трека' }[S.repeat]); };
 $('bLike').onclick = () => S.cur && toggleLike(S.cur);
 if ($('bDis')) $('bDis').onclick = () => S.cur && toggleDislike(S.cur);
-$('bQueue').onclick = () => document.body.classList.toggle('q-open');
+$('bQueue').onclick = () => { const b = document.body; b.classList.toggle('q-open'); if (b.classList.contains('q-open')) { b.classList.add('q-anim'); clearTimeout(b._qa); b._qa = setTimeout(() => b.classList.remove('q-anim'), 700); } };
+new MutationObserver(() => { const c = $('bCover'); c.classList.remove('flip'); void c.offsetWidth; c.classList.add('flip'); }).observe($('bCover'), { attributes: true, attributeFilter: ['src'] });
 function navBtns() { if ($('tbBack')) { $('tbBack').disabled = !NAV.back.length; $('tbFwd').disabled = !NAV.fwd.length; } }
 if ($('tbBack')) {
   $('tbBack').onclick = () => { const p = NAV.back.pop(); if (!p) return; NAV.fwd.push(NAV.cur); NAV.cur = null; go(p.page, p.arg, 'hist'); };

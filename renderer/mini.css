@@ -346,3 +346,7 @@ button:active { scale: .9; }
 .ear { width: 30px; height: 30px; }
 .ear i { width: 16px; height: 16px; }
 .ear:hover i, .w.earing .ear i { width: 24px; height: 24px; }
+/* значок комнаты поверх виджета убран — комната только в панели и в меню за уголком */
+.jm-pill, body.in-jam .jm-pill { display: none !important; }
+.side .sd-room { display: none; color: #4ade80; }
+body.in-jam .side .sd-room { display: grid; }

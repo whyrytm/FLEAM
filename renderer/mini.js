@@ -75,6 +75,7 @@ document.addEventListener('click', e => {
   if (b.closest('.side') && c !== 'style') earSet(false);
   if (c === 'style') { const k = Object.keys(STY); return setStyle(k[(k.indexOf(cfg.style) + 1) % k.length]); }
   if (c === 'panel') return setPanel(!panel);
+  if (c === 'room') { setPanel(true); return setTimeout(() => openTab('j'), 60); }
   mini.cmd(c);
 });
 document.addEventListener('dblclick', e => { if (SCENE) return; if (!panel && !e.target.closest('button, label, .grip, input')) setPanel(true); });

@@ -1052,3 +1052,58 @@ button:active:not(:disabled), .btn:active { scale: .93; }
 .jm-tabs button.on, .tabs button.on { animation: tabOn .35s cubic-bezier(.2,.9,.25,1.3); }
 @keyframes tabOn { from { scale: .9; } }
 @media (prefers-reduced-motion: reduce) { button.tap, .btn.tap { animation-duration: .3s; } }
+
+/* ===== 3.6.7: больше анимаций по всей программе ===== */
+/* меню: пункты выезжают по очереди, закрытие плавное */
+#menu.on > button, #menu.on > hr { animation: mnItem .28s cubic-bezier(.2,.9,.25,1) both; }
+#menu.on > :nth-child(2) { animation-delay: 18ms; } #menu.on > :nth-child(3) { animation-delay: 36ms; } #menu.on > :nth-child(4) { animation-delay: 54ms; }
+#menu.on > :nth-child(5) { animation-delay: 72ms; } #menu.on > :nth-child(6) { animation-delay: 90ms; } #menu.on > :nth-child(n+7) { animation-delay: 105ms; }
+@keyframes mnItem { from { opacity: 0; translate: -6px 0; } }
+#menu.out { animation: mnOut .16s ease both !important; pointer-events: none; }
+@keyframes mnOut { to { opacity: 0; transform: scale(.94) translateY(-3px); } }
+#menu button { transition: background .15s, translate .2s cubic-bezier(.2,.9,.25,1.3); }
+#menu button:hover { translate: 3px 0; }
+/* окна: закрытие */
+#modal.out { animation: mdBgOut .2s ease both !important; }
+#modal.out #modalC, #modal.out .modal-c { animation: mdOut .2s ease both !important; }
+@keyframes mdBgOut { to { opacity: 0; } }
+@keyframes mdOut { to { opacity: 0; transform: translateY(10px) scale(.96); } }
+/* плей/пауза: иконка переворачивается */
+#bPlay.swap img { animation: ppSwap .34s cubic-bezier(.2,.9,.25,1.3); }
+@keyframes ppSwap { 0% { scale: .5; rotate: -90deg; opacity: .3; } 100% { scale: 1; rotate: 0deg; opacity: 1; } }
+/* лайк: сердечко «бьётся» */
+#bLike.on img { animation: heartPop .5s cubic-bezier(.2,.9,.25,1.4); }
+@keyframes heartPop { 0% { scale: 1; } 30% { scale: 1.35; } 55% { scale: .9; } 100% { scale: 1; } }
+/* перемешать / повтор / кнопки-переключатели: вспышка при включении */
+.bar .ic.on, .bar .ic.act { animation: icOn .4s cubic-bezier(.2,.9,.25,1.4); }
+@keyframes icOn { 0% { scale: .8; } 60% { scale: 1.15; } 100% { scale: 1; } }
+/* строки треков: лёгкий сдвиг, обложка увеличивается */
+.tr { transition: background .18s, border-color .18s, translate .22s cubic-bezier(.2,.9,.25,1); }
+.tr:hover { translate: 2px 0; }
+.tr img, .tr .cv { transition: scale .25s cubic-bezier(.2,.9,.25,1.3); }
+.tr:hover img, .tr:hover .cv { scale: 1.06; }
+/* очередь сбоку: строки въезжают по очереди при открытии */
+body.q-anim .queue .tr { animation: qIn .38s cubic-bezier(.2,.9,.25,1) both; }
+body.q-anim .queue .tr:nth-child(2) { animation-delay: 25ms; } body.q-anim .queue .tr:nth-child(3) { animation-delay: 50ms; } body.q-anim .queue .tr:nth-child(4) { animation-delay: 75ms; }
+body.q-anim .queue .tr:nth-child(5) { animation-delay: 100ms; } body.q-anim .queue .tr:nth-child(n+6) { animation-delay: 120ms; }
+@keyframes qIn { from { opacity: 0; translate: 16px 0; } }
+/* фильтры-чипы, вкладки */
+.chip, .chips button, #libChips button { transition: background .2s, color .2s, scale .2s, translate .2s; }
+.chip:hover, .chips button:hover, #libChips button:hover { translate: 0 -1px; }
+/* полоса прогресса и громкость: ползунок растёт */
+.pbar i::after { transition: scale .2s cubic-bezier(.2,.9,.25,1.4); }
+.pbar:hover i::after { scale: 1.15; }
+input[type=range]::-webkit-slider-thumb { transition: scale .2s cubic-bezier(.2,.9,.25,1.4); }
+input[type=range]:hover::-webkit-slider-thumb { scale: 1.25; }
+input[type=range]:active::-webkit-slider-thumb { scale: 1.4; }
+/* результаты поиска и подсказки появляются плавно */
+#srchRes > *, .sugg > * { animation: svIn .3s cubic-bezier(.2,.9,.25,1) both; }
+/* уведомление снизу: лёгкая пружина уже есть — добавим размытие на входе */
+.toast.on { animation: toastIn .45s cubic-bezier(.2,.9,.25,1.2); }
+@keyframes toastIn { from { filter: blur(4px); } }
+/* обложка в нижнем плеере: при смене трека «перелистывается» */
+#bCover.flip { animation: coverIn .45s cubic-bezier(.2,.9,.25,1); }
+@keyframes coverIn { from { opacity: .2; scale: .85; rotate: -6deg; } }
+/* меньше работы для видеокарты: строки и карточки вне экрана не рисуются */
+.tr { content-visibility: auto; contain-intrinsic-size: auto 58px; }
+.page:not(.on) { content-visibility: hidden; }
