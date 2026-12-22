@@ -188,9 +188,40 @@ function spScore(t, c) {
 }
 // варианты трека Spotify на SoundCloud, лучшие сверху (для подбора и для «Выбрать другую версию»)
 const SPALT = {};
+/* 3.6.9: YouTube не дал трек (блок «подозрительный трафик», трек недоступен, завис) — ищем тот же трек на SoundCloud и играем оттуда */
+const YTB = { until: 0, told: false }, SCALT = {};
+const ytCleanT = x => String(x || '').replace(/\s*[\(\[](official|music video|lyric|audio|video|клип|премьера)[^\)\]]*[\)\]]/ig, '').replace(/\s*-\s*topic$/i, '').trim();
+async function scAltFor(own) {
+  const k = keyOf(own); if (SCALT[k] !== undefined) return SCALT[k];
+  if (!PW.scSearch) return null;
+  const title = ytCleanT(own.title), art = own.artist && !/youtube|spotify/i.test(own.artist) ? ytCleanT(own.artist).split(/,|&| и | x /i)[0].trim() : '';
+  const seen = new Map();
+  for (const q of [art ? art + ' ' + title : title, title]) {
+    let r; try { r = await PW.scSearch(q.slice(0, 120)); } catch { r = null; }
+    if (!r || r.error) { if (!seen.size) return null; break; }
+    for (const c of (r.items || []).slice(0, 20)) if (!seen.has(c.url)) seen.set(c.url, { c, v: spScore({ ...own, title }, c) });
+    if ([...seen.values()].some(x => x.v >= .9)) break;
+  }
+  const core = x => normT(String(x || '').replace(/^[^-–—]{1,60}\s[-–—]\s/, '').replace(/\s*[\(\[].*?[\)\]]/g, ''));
+  const dur = own.dur || 0, list = [...seen.values()].filter(x => x.v >= .68 && simStr(core(title), core(x.c.title)) >= .66 && !(dur && x.c.dur && Math.abs(dur - x.c.dur) > 25)).sort((a, b) => b.v - a.v).slice(0, 4);
+  let best = null; for (const x of list) if (await scPlayable(x.c.url)) { best = x.c; break; }
+  SCALT[k] = best ? { src: 'sc', id: best.url, title: best.title, artist: best.artist, cover: best.cover, ...(best.dur ? { dur: best.dur } : {}) } : null;
+  return SCALT[k];
+}
+async function ytFallback(t, own, err) {
+  if (S.cur !== own) return false;
+  $('bArtist').textContent = 'ищу на SoundCloud…';
+  const c = await scAltFor(own); if (S.cur !== own) return false;
+  $('bArtist').textContent = own.artist || t.artist || '';
+  if (!c) { logE('ytalt', (err || '') + ' нет на SoundCloud', own.artist + ' — ' + own.title); return false; }
+  if (err === 'bot' && !YTB.told) { YTB.told = true; toast('YouTube временно не пускает с твоего интернета (защита от ботов). Пока играю такие треки с SoundCloud', true); }
+  logE('ytalt', (err || '') + ' → SoundCloud', own.artist + ' — ' + own.title);
+  S.engine = 'sc'; $('dock').className = 'dock sc'; renderNow();
+  E.sc.load({ ...c }, true); return true;
+}
 async function spCandidates(t) {
   if (SPALT[t.id]) return SPALT[t.id];
-  const ytOk = !!PW.ytSearch;   // YouTube Music ищет и без входа
+  const ytOk = !!PW.ytSearch && !(YTB.until > Date.now());   // YouTube Music ищет и без входа; не пускает играть — подбираем на SoundCloud
   if (!PW.scSearch && !ytOk) return null;
   const title = String(t.title || '').replace(/\s*-\s*(remaster(ed)?|\d{4} remaster).*$/i, '');
   const art = t.artist && t.artist !== 'Spotify' ? t.artist.split(',')[0] : '';
@@ -314,12 +345,17 @@ const E = {
       if (!PW.ytPlay) { toast('YouTube играет только в программе на компьютере', true); return; }
       if (!play) return;
       $('bArtist').textContent = 'загружаю…';
+      // 3.6.9: YouTube сейчас не пускает с этого интернета — сразу берём этот трек с SoundCloud, не дёргая YouTube лишний раз
+      if (YTB.until > Date.now()) { this.busy = 'alt'; let ok = false; try { ok = await ytFallback(t, own, 'bot'); } finally { if (this.busy === 'alt') this.busy = ''; } if (ok || S.cur !== own || this.want !== t) return; }
       const id = this.busy = this.vid(t); let r; try { r = await PW.ytPlay(id, S.set.vol); } finally { if (this.busy === id) this.busy = ''; }
       if (S.cur !== own || this.want !== t || (r && r.error === 'stale')) return;   // уже нажали другой трек — этот запрос просто забываем
       $('bArtist').textContent = own.artist || t.artist || '';
       if (r && r.ok) { this.loaded = id; SKIP.n = 0; WD.mark(); setPlaying(true); PW.ytCmd('vol', S.set.vol); if (S.speed && S.speed !== 'norm') PW.ytCmd('rate', { slow: .82, fast: 1.22 }[S.speed] || 1); this.apply(r.state); return; }
-      setPlaying(false); logE('yt', (r && r.error) || 'нет ответа', E.yt.vid(t));
-      quietSkip(own);   // не пошёл (нет видео, 18+, завис) — сразу следующий, без уведомлений
+      logE('yt', (r && r.error) || 'нет ответа', E.yt.vid(t));
+      if (r && r.error === 'bot') YTB.until = Date.now() + 25 * 60e3;
+      this.busy = 'alt'; let ok = false; try { ok = await ytFallback(t, own, r && r.error); } finally { if (this.busy === 'alt') this.busy = ''; }
+      if (ok || S.cur !== own || this.want !== t) return;
+      setPlaying(false); quietSkip(own);   // не пошёл (нет видео, 18+, завис) — сразу следующий, без уведомлений
     },
     apply(st) { if (!st) return; if (st.dur) S.dur = st.dur; S.pos = st.pos || 0;
       const t = this.owner; if (t && t === S.cur && t.title === 'YouTube' && st.title) { t.title = st.title; t.artist = st.artist || t.artist; $('bTitle').textContent = t.title; $('bArtist').textContent = t.artist; document.title = t.title + ' — FLEAM'; saveQueue(); renderNow(); } },

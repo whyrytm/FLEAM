@@ -807,14 +807,22 @@ const YT_STATE = `(() => { const v = document.querySelector('video'), p = docume
   const er = document.querySelector('ytmusic-player-error-message-renderer, yt-playability-error-supported-renderers, .ytp-error');
   const et = er ? (er.innerText || '') : '';
   const md = (navigator.mediaSession && navigator.mediaSession.metadata) || {};
-  return { id, ad, age: /age|возраст|вік|alder/i.test(et) || /sign in|войди|увійд|logg inn/i.test(et), err: !!er && !!et.trim(), playing: !!(v && !v.paused && !v.ended), pos: v ? v.currentTime : 0, dur: v && isFinite(v.duration) ? v.duration : 0, ended: !!(v && v.ended), has: !!v, title: md.title || '', artist: md.artist || '' }; })()`;
+  return { id, ad, bot: /\bbot\b|бот|robot|automated|unusual traffic/i.test(et), age: /age|возраст|вік|alder/i.test(et) || (/sign in|войди|увійд|logg inn/i.test(et) && !/\bbot\b|бот/i.test(et)), err: !!er && !!et.trim(), playing: !!(v && !v.paused && !v.ended), pos: v ? v.currentTime : 0, dur: v && isFinite(v.duration) ? v.duration : 0, ended: !!(v && v.ended), has: !!v, title: md.title || '', artist: md.artist || '' }; })()`;
 ipcMain.handle('ytp:play', async (_, id, vol) => {
   if (vol >= 0 && vol <= 1) YTP.vol = +vol;
   id = String(id || ''); if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return { error: 'id' };
   // каждый новый трек отменяет прошлый запрос: играет только последний нажатый, ничего не накладывается
   const tok = ++YTP.tok, stale = () => tok !== YTP.tok, t0 = Date.now();
   // не заиграл — выгружаем страницу, чтобы трек не включился сам через минуту поверх другого
-  const ytFail = e => { if (!stale() && YTP.win && !YTP.win.isDestroyed()) YTP.win.loadURL('about:blank').catch(() => {}); return { error: e }; };
+  // 3.6.9: перед тем как сдаться, проверяем, не закрыл ли YouTube доступ с этого интернета («похоже на бота», ответ 403/429)
+  const ytFail = async e => {
+    if (!stale() && YTP.win && !YTP.win.isDestroyed()) {
+      const b = await ytJs(YTP.win, `(async () => { try { const c = window.ytcfg && ytcfg.get('INNERTUBE_CONTEXT'); if (!c) return ''; const r = await fetch('/youtubei/v1/player?prettyPrint=false', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ context: c, videoId: ${JSON.stringify(id)} }) });
+        if (r.status === 403 || r.status === 429) return 'bot'; const j = await r.json(); const s = j.playabilityStatus || {}; return /bot|automated|unusual traffic|робот|бот/i.test(JSON.stringify(s)) ? 'bot' : String(s.status || ''); } catch { return ''; } })()`, 5000).catch(() => '');
+      if (b === 'bot') e = 'bot';
+      if (!stale() && YTP.win && !YTP.win.isDestroyed()) YTP.win.loadURL('about:blank').catch(() => {});
+    }
+    return { error: e }; };
   const w = ytWin();
   w.webContents.setAudioMuted(true);   // новый трек стартует без звука, пока не выставим твою громкость
   const full = async () => {
@@ -834,6 +842,7 @@ ipcMain.handle('ytp:play', async (_, id, vol) => {
     await wait(250);
     if (stale()) return { error: 'stale' };
     const st = await Promise.race([w.webContents.executeJavaScript(YT_STATE, true).catch(() => null), wait(1500).then(() => null)]); if (!st) continue;
+    if (st.err && st.bot) return ytFail('bot');
     if (st.err && st.age) return ytFail('age');
     if (st.err && ++errs >= 3) return ytFail('unavail');
     if (st.ad) { since = 0; until = Math.min(t0 + 120000, Math.max(until, Date.now() + 8000)); continue; }
