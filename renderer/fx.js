@@ -149,13 +149,29 @@
     CL.cache[k] = p; const id = await p; CL.cache[k] = id; clipSave(k, id); return id;
   }
   const clipOk = () => !!(PW.clipPrep && PW.clipShow && PW.clipSync);
+  // 3.6.9: кнопка появляется, только когда клип реально открылся в фоне (загрузился, без ошибки и подходит по длине)
+  const CLV = {};   // проверенные клипы: id → true / false
   async function clipTrack(t) {
-    const b = $('ftClip'), k = keyOf(t), tok = ++CL.tok; b.hidden = true; b.classList.remove('on');
+    const b = $('ftClip'), k = keyOf(t), tok = ++CL.tok; b.hidden = true; b.classList.remove('on', 'pop');
+    if (CL.on) { ft.classList.add('clip-wait'); CL.waitAt = performance.now(); PW.clipShow && PW.clipShow(false); }
     const id = await clipFind(t); if (tok !== CL.tok || !S.cur || keyOf(S.cur) !== k) return;
-    b.hidden = !id || !clipOk(); b.classList.toggle('on', CL.on && !!id); if (id && clipOk()) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); CL.prep = id; CL.ready = false; PW.clipPrep(id, S.pos || 0); }
-    if (CL.on) { if (id) { CL.id = id; ft.classList.add('clip-wait'); CL.waitAt = performance.now(); PW.clipShow(false); } else clipOff(); }
+    if (!id || !clipOk()) { if (CL.on) clipOff(); return; }
+    CL.prep = id; CL.ready = false; PW.clipPrep(id, S.pos || 0);
+    let ok = CLV[id];
+    for (let n = 0; ok === undefined && n < 30; n++) {   // до 15 с ждём, пока клип загрузится в фоне
+      await new Promise(r => setTimeout(r, 500)); if (tok !== CL.tok || !FT.on) return;
+      let r; try { r = await PW.clipSync({ t: S.pos || 0, playing: false, rate: 1 }); } catch { r = null; }
+      if (!r) continue;
+      if (r.err) ok = false;
+      else if (r.ready) ok = !(t.dur && r.dur && r.dur < t.dur - Math.max(12, t.dur * .08));   // клип заметно короче трека — не предлагаем
+    }
+    if (ok === undefined) ok = false;
+    CLV[id] = ok; if (tok !== CL.tok) return;
+    if (!ok) { CL.cache[k] = null; clipSave(k, null); CL.prep = ''; if (typeof logE === 'function') logE('clip', 'клип не подошёл', id); if (CL.on) clipOff(); return; }
+    CL.ready = true; b.hidden = false; b.classList.toggle('on', CL.on); b.classList.add('pop');
+    if (CL.on) { CL.id = id; ft.classList.add('clip-wait'); CL.waitAt = performance.now(); }
     // заранее находим клипы следующих треков очереди — чтобы кнопка появлялась сразу
-    setTimeout(async () => { for (const n of (S.queue || []).slice(S.qi + 1, S.qi + 3)) { if (!FT.on) return; try { await clipFind(n); } catch {} } }, 2500);
+    setTimeout(async () => { for (const n of (S.queue || []).slice(S.qi + 1, S.qi + 3)) { if (!FT.on) return; try { await clipFind(n); } catch {} } }, 1500);
   }
   // окно клипа всегда между кнопками сверху и названием снизу — ничего не перекрывает
   function clipFit() {
