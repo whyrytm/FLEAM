@@ -1164,3 +1164,5 @@ input[type=range]:active::-webkit-slider-thumb { scale: 1.4; }
 #flTrack.clip .ft-left { position: absolute !important; left: 50% !important; bottom: 22px !important; top: auto !important; transform: translateX(-50%) !important; width: min(760px, 92vw) !important; animation: none !important; }
 #flTrack.clip .ft-t { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
 @keyframes clipIn { from { opacity: 0; } }
+/* 3.6.9: атрибут hidden всегда прячет (раньше display кнопки «Открыть клип» его перебивал — кнопка не исчезала) */
+[hidden] { display: none !important; }

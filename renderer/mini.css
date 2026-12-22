@@ -366,3 +366,4 @@ body.in-jam .side .sd-room { display: grid; }
 .w:not(.L-vert):not(.edge-right) .side { right: 30px; top: 6px; }
 .w.edge-right:not(.L-vert) .side { left: 30px; top: 6px; }
 .w.L-vert .side { top: 26px; }
+[hidden] { display: none !important; }
