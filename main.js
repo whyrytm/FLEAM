@@ -952,7 +952,8 @@ const YT_FAST = `(async (q) => {
       // «Лучший результат» (большая карточка сверху) — обычно ровно тот трек, что ищут: берём его первым, если это песня или видео
       const card = !!o.musicCardShelfRenderer, cardSub = card ? runs(m.subtitle) : '', cardOk = card && /^(song|video|песня|видео|пісня|відео|sang|låt)\\b/i.test(cardSub);
       const id = (m.playlistItemData && m.playlistItemData.videoId) || (JSON.stringify(card ? { t: m.title, b: m.buttons, o: m.thumbnailOverlay, e: m.onTap } : m).match(/"videoId":"([A-Za-z0-9_-]{11})"/) || [])[1];
-      if (id && !seen.has(id) && (fc.length || cardOk)) { seen.add(id);
+      const nonMusic = /MUSIC_PAGE_TYPE_PODCAST|MUSIC_PAGE_TYPE_NON_MUSIC|PODCAST_SHOW|"podcastEpisode|EPISODE/.test(JSON.stringify(m)) || /^(episode|выпуск|подкаст|podcast|епізод|випуск|episode\\b)/i.test((fc.length > 1 ? txt(fc[1]) : cardSub).trim());   // 3.6.9: выпуски подкастов (озвучка вместо музыки) — не треки
+      if (id && !seen.has(id) && (fc.length || cardOk) && !nonMusic) { seen.add(id);
         const title = (fc.length ? txt(fc[0]) : '') || runs(m.title), parts = (fc.length ? txt(fc[1]) : cardSub).split('•').map(x => x.trim()).filter(Boolean);
         if (parts.length > 1 && /^(song|video|single|песня|видео|сингл|пісня|відео|sang|låt)$/i.test(parts[0])) parts.shift();
         const d = /^(?:(\\d+):)?(\\d+):(\\d{2})$/.exec(parts[parts.length - 1] || '');
@@ -1019,15 +1020,15 @@ const CLIPV = { view: null, id: '', on: false, bounds: null };
 const CLIP_CSS = `html, body { background: transparent !important; overflow: hidden !important; }
   ytd-app, #masthead-container, ytd-popup-container, tp-yt-iron-overlay-backdrop, ytd-consent-bump-v2-lightbox { visibility: hidden !important; }
   video.html5-main-video { visibility: visible !important; position: fixed !important; left: 0 !important; top: 0 !important; width: 100vw !important; height: 100vh !important;
-    object-fit: cover !important; z-index: 2147483646 !important; border-radius: 18px !important; background: #000 !important; transform: none !important; }
+    object-fit: cover !important; z-index: 2147483646 !important; border-radius: 0 !important; background: #000 !important; transform: none !important; }
   .ytp-chrome-top, .ytp-chrome-bottom, .ytp-gradient-top, .ytp-gradient-bottom, .ytp-watermark, .ytp-pause-overlay, .ytp-ce-element, .ytp-cards-teaser, .ytp-paid-content-overlay,
-  .ytp-spinner, .ytp-iv-player-content, .html5-endscreen, .ytp-autonav-endscreen-countdown-overlay, .ytp-overlays-container { display: none !important; }`;
+  .ytp-spinner, .ytp-iv-player-content, .html5-endscreen, .ytp-autonav-endscreen-countdown-overlay, .ytp-overlays-container, .ytp-endscreen-content, .ytp-fullscreen-grid, .ytp-videowall-still { display: none !important; }`;
 function clipView() {
   const w = mainWin(); if (!w) return null;
   if (CLIPV.view && !CLIPV.view.webContents.isDestroyed()) return CLIPV.view;
   ytSes();
   const v = CLIPV.view = new WebContentsView({ webPreferences: { partition: YT_PART, contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false, autoplayPolicy: 'no-user-gesture-required' } });
-  v.setBackgroundColor('#00000000'); v.webContents.setAudioMuted(true); v.webContents.setUserAgent(SP_UA);
+  v.setBackgroundColor('#000000'); v.webContents.setAudioMuted(true); v.webContents.setUserAgent(SP_UA);
   v.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   v.webContents.on('will-navigate', (e, url) => { if (!/^https:\/\/(www\.|consent\.)?youtube\.com\//.test(url)) e.preventDefault(); });
   v.webContents.on('dom-ready', () => { v.webContents.insertCSS(CLIP_CSS).catch(() => {}); });
@@ -1050,7 +1051,8 @@ ipcMain.handle('clip:prep', async (_, id, t) => {
 });
 ipcMain.handle('clip:show', (_, on, b) => {
   if (!CLIPV.view) return false;
-  if (b && isFinite(b.x) && isFinite(b.width) && b.width > 20 && b.height > 20) { CLIPV.bounds = { x: Math.round(b.x), y: Math.round(b.y), width: Math.round(b.width), height: Math.round(b.height) }; CLIPV.view.setBounds(CLIPV.bounds); }
+  const w = mainWin(), z = w ? (w.webContents.getZoomFactor() || 1) : 1;   // масштаб интерфейса FLEAM: страница в CSS-пикселях, окно — в настоящих
+  if (b && isFinite(b.x) && isFinite(b.width) && b.width > 20 && b.height > 20) { CLIPV.bounds = { x: Math.round(b.x * z), y: Math.round(b.y * z), width: Math.round(b.width * z), height: Math.round(b.height * z) }; CLIPV.view.setBounds(CLIPV.bounds); }
   clipAttach(!!on); return true;
 });
 // в такт с музыкой: позиция, пауза, скорость; качество — сразу высокое; ответ — готов ли клип и нет ли ошибки
@@ -1058,16 +1060,19 @@ ipcMain.handle('clip:sync', async (_, o) => {
   const v = CLIPV.view; if (!v || v.webContents.isDestroyed() || !CLIPV.id) return null;
   const u = v.webContents.getURL(); if (u && !/consent\./.test(u) && !u.includes(CLIPV.id)) { v.webContents.loadURL('https://www.youtube.com/watch?v=' + CLIPV.id + '&t=' + Math.floor(+o.t || 0) + 's').catch(() => {}); return { ready: false }; }   // YouTube сам ушёл на другое видео — возвращаем клип
   const T = +o.t || 0, P = !!o.playing, R = +o.rate || 1;
-  const js = `(() => { const v = document.querySelector('video.html5-main-video') || document.querySelector('video'); const p = document.getElementById('movie_player');
+  const js = `(() => { if (!document.getElementById('fleamclip') && document.head) { const st = document.createElement('style'); st.id = 'fleamclip'; st.textContent = ${JSON.stringify(CLIP_CSS)}; document.head.appendChild(st); }
+    const v = document.querySelector('video.html5-main-video') || document.querySelector('video'); const p = document.getElementById('movie_player');
     const er = document.querySelector('.ytp-error, yt-playability-error-supported-renderers'); const err = er && er.offsetParent !== null ? (er.innerText || '').trim().slice(0, 140) : '';
     if (!v) return { ready: false, err };
     v.muted = true; try { if (p && p.setPlaybackQualityRange && !window.__fq) { p.setPlaybackQualityRange('hd1080', 'hd1080'); window.__fq = 1; } } catch {}
     const ad = !!(p && (p.classList.contains('ad-showing') || p.classList.contains('ad-interrupting')));
     if (ad) { if (isFinite(v.duration)) v.currentTime = v.duration; const s = document.querySelector('.ytp-skip-ad-button, .ytp-ad-skip-button, .ytp-ad-skip-button-modern'); if (s) s.click(); return { ready: false, ad: true }; }
-    if (Math.abs(v.playbackRate - ${R}) > .01) v.playbackRate = ${R};
-    if (isFinite(v.duration) && ${T} < v.duration - .5 && Math.abs(v.currentTime - ${T}) > .7) v.currentTime = ${T} + .15;
+    // 3.6.9: в такт — большое расхождение перематываем, маленькое плавно догоняем скоростью (без рывков)
+    const d = ${T} - v.currentTime;
+    if (isFinite(v.duration) && ${T} < v.duration - .5 && Math.abs(d) > .35) { v.currentTime = ${T} + (v.paused ? 0 : .08); v.playbackRate = ${R}; }
+    else { const k = Math.abs(d) > .05 && !v.paused ? Math.max(-.06, Math.min(.06, d * .3)) : 0, want = ${R} * (1 + k); if (Math.abs(v.playbackRate - want) > .004) v.playbackRate = want; }
     if (${P} && v.paused && !(isFinite(v.duration) && ${T} >= v.duration - .5)) v.play().catch(() => {}); if (!${P} && !v.paused) v.pause();
-    return { ready: v.readyState >= 2, t: v.currentTime, dur: v.duration || 0, err }; })()`;
+    return { ready: v.readyState >= 2, t: v.currentTime, dur: v.duration || 0, err, ended: isFinite(v.duration) && v.duration > 0 && ${T} >= v.duration - .6 }; })()`;
   return Promise.race([v.webContents.executeJavaScript(js, true), wait(1500).then(() => null)]).catch(() => null);
 });
 ipcMain.handle('clip:stop', () => { clipAttach(false); const v = CLIPV.view; if (v && !v.webContents.isDestroyed()) { v.webContents.loadURL('about:blank').catch(() => {}); } CLIPV.id = ''; return true; });

@@ -128,8 +128,8 @@
      Клип открывается обычной страницей YouTube в твоём входе (не встраиванием: его запрещают многие лейблы, а 16+/18+ там не идут),
      без звука, в такт с музыкой. Ссылки на клипы ищутся заранее (текущий и следующие треки) и запоминаются. */
   const CL = { cache: {}, on: false, id: '', prep: '', tok: 0, busy: false, last: 0, ready: false, stopT: 0 };
-  let CLS = {}; try { CLS = JSON.parse(localStorage.getItem('pw_clips') || '{}') || {}; } catch {}
-  const clipSave = (k, id) => { CLS[k] = id; const ks = Object.keys(CLS); if (ks.length > 900) ks.slice(0, ks.length - 900).forEach(x => delete CLS[x]); try { localStorage.setItem('pw_clips', JSON.stringify(CLS)); } catch {} };
+  let CLS = {}; try { CLS = JSON.parse(localStorage.getItem('pw_clips2') || '{}') || {}; } catch {}
+  const clipSave = (k, id) => { CLS[k] = id; const ks = Object.keys(CLS); if (ks.length > 900) ks.slice(0, ks.length - 900).forEach(x => delete CLS[x]); try { localStorage.setItem('pw_clips2', JSON.stringify(CLS)); } catch {} };
   const clipCore = x => (typeof normT === 'function' ? normT : y => String(y || '').toLowerCase())(String(x || '').replace(/^[^-–—]{1,60}\s[-–—]\s/, '').replace(/\s*[\(\[].*?[\)\]]/g, ''));
   async function clipFind(t) {
     const k = keyOf(t); if (k in CL.cache) return CL.cache[k];
@@ -143,7 +143,7 @@
       const tv = [clipCore(title), nt(title), nt(String(title).replace(/\s*[\(\[].*?[\)\]]/g, ''))].filter(Boolean);
       const sim = c => { const cv = [clipCore(c.title), nt(c.title), nt(String(c.title).replace(/\s*[\(\[].*?[\)\]]/g, ''))]; let b = 0; for (const a of tv) for (const x of cv) { b = Math.max(b, ss(a, x)); if (a.length > 3 && x.includes(a)) b = Math.max(b, .9); if (x.length > 4 && a.includes(x)) b = Math.max(b, .8); } return b; };
       const ok = items.map(c => ({ c, v: sim(c) + (c.vt === 'OMV' ? .15 : 0) + (c.id === own ? .3 : 0) + (art && (c.channel + ' ' + c.title).toLowerCase().includes(art.toLowerCase().split(/,|&| x /)[0].trim()) ? .1 : 0) }))
-        .filter(x => x.v >= .75 && !(t.dur && x.c.dur && x.c.dur > t.dur * 1.6 + 30)).sort((a, b) => b.v - a.v);
+        .filter(x => (x.c.vt === 'OMV' || x.c.id === own ? x.v >= .75 : x.v >= 1.0) && !(t.dur && x.c.dur && (x.c.dur < t.dur - Math.max(12, t.dur * .08) || x.c.dur > t.dur * 1.5 + 40))).sort((a, b) => b.v - a.v);
       return ok.length ? ok[0].c.id : null;
     })();
     CL.cache[k] = p; const id = await p; CL.cache[k] = id; clipSave(k, id); return id;
@@ -157,9 +157,16 @@
     // заранее находим клипы следующих треков очереди — чтобы кнопка появлялась сразу
     setTimeout(async () => { for (const n of (S.queue || []).slice(S.qi + 1, S.qi + 3)) { if (!FT.on) return; try { await clipFind(n); } catch {} } }, 2500);
   }
-  const clipRect = () => { const r = $('ftClipBox').getBoundingClientRect(); return { x: r.left, y: r.top, width: r.width, height: r.height }; };
+  // окно клипа всегда между кнопками сверху и названием снизу — ничего не перекрывает
+  function clipFit() {
+    const box = $('ftClipBox'), tools = ft.querySelector('.ft-tools').getBoundingClientRect(), left = ft.querySelector('.ft-left'), tt = $('ftT').getBoundingClientRect();
+    const top = Math.max(tools.bottom, 62) + 30, bottom = (tt.top || innerHeight - 300) - 16, availH = Math.max(120, bottom - top), w = Math.min(innerWidth * .92, availH * 16 / 9), h = w * 9 / 16;
+    box.style.setProperty('top', Math.round(top + (availH - h) / 2) + 'px', 'important'); box.style.setProperty('left', Math.round((innerWidth - w) / 2) + 'px', 'important'); box.style.setProperty('transform', 'none', 'important'); box.style.setProperty('height', Math.round(h) + 'px', 'important'); box.style.setProperty('width', Math.round(w) + 'px', 'important');
+  }
+  const clipRect = () => { clipFit(); const r = $('ftClipBox').getBoundingClientRect(); return { x: r.left, y: r.top, width: r.width, height: r.height }; };
+  addEventListener('resize', () => { if (CL.on) { clipFit(); if (CL.ready && !ft.classList.contains('clip-wait')) PW.clipShow(true, clipRect()); } });
   function clipOn() { const id = CL.cache[keyOf(S.cur || {})]; if (!id || typeof id !== 'string' || !clipOk()) return;
-    CL.on = true; CL.id = id; clearTimeout(CL.stopT); ft.classList.add('clip', 'clip-wait'); const b = $('ftClip'); b.classList.add('on'); b.querySelector('span').textContent = 'Вернуть назад';
+    CL.on = true; CL.id = id; clearTimeout(CL.stopT); ft.classList.add('clip', 'clip-wait'); requestAnimationFrame(clipFit); const b = $('ftClip'); b.classList.add('on'); b.querySelector('span').textContent = 'Вернуть назад';
     if (CL.prep !== id) { CL.prep = id; CL.ready = false; PW.clipPrep(id, S.pos || 0); } clipSync(true); }
   function clipOff() { CL.on = false; ft.classList.remove('clip', 'clip-wait'); const b = $('ftClip'); b.classList.remove('on'); b.querySelector('span').textContent = 'Открыть клип'; if (PW.clipShow) PW.clipShow(false); }
   $('ftClip').onclick = () => CL.on ? clipOff() : clipOn();
@@ -168,10 +175,11 @@
   async function clipSync(force) {
     if (!clipOk() || !CL.prep || CL.busy) return;
     const now = performance.now(); if (!CL.on && !force && now - CL.last < 2000) return; CL.last = now;
-    CL.busy = true; let r; try { r = await PW.clipSync({ t: S.pos || 0, playing: CL.on && S.playing, rate: { slow: .82, fast: 1.22 }[S.speed] || 1 }); } catch { r = null; } finally { CL.busy = false; }
+    CL.busy = true; let r; try { const t0 = performance.now(); r = await PW.clipSync({ t: (window.lyrPos ? lyrPos() : S.pos || 0) + .03, playing: CL.on && S.playing, rate: { slow: .82, fast: 1.22 }[S.speed] || 1 }); } catch { r = null; } finally { CL.busy = false; }
     if (!r) return;
     if (r.err) { if (typeof logE === 'function') logE('clip', 'YouTube не показал клип', CL.prep, r.err); const k = keyOf(S.cur || {}); CL.cache[k] = null; clipSave(k, null); CL.prep = ''; $('ftClip').hidden = true;
       if (CL.on) { clipOff(); if (typeof toast === 'function') toast('YouTube не показал этот клип: ' + r.err.split('\n')[0], true); } return; }
+    if (r.ended && CL.on) { clipOff(); return; }   // клип короче трека — дальше снова обложка и волны
     if (r.ready && !CL.ready) CL.ready = true;
     if (CL.on && CL.ready && ft.classList.contains('clip-wait')) { ft.classList.remove('clip-wait'); PW.clipShow(true, clipRect()); }
   }
@@ -229,7 +237,8 @@
   function ftLoop(ts = 0) {
     if (!FT.on) { FT.raf = 0; return; } FT.raf = requestAnimationFrame(ftLoop);
     if (document.hidden || ts - last < 33) return; last = ts;
-    if (ts - lastSync > 300) { lastSync = ts; ftSync(); clipSync(); }
+    if (ts - lastSync > 300) { lastSync = ts; ftSync(); }
+    if (CL.on && ts - (CL.syncTs || 0) > 200) { CL.syncTs = ts; clipSync(); } else if (!CL.on && ts - lastSync < 40) clipSync();
     if (!FT.drag) { $('ftCur').textContent = fmt(S.pos); $('ftFill').style.width = (S.dur ? Math.min(100, S.pos / S.dur * 100) : 0) + '%'; } $('ftDur').textContent = fmt(S.dur);
     ftLyrTick();
     // визуализатор снизу: несколько светящихся волн (как неоновые эквалайзеры)

@@ -1157,3 +1157,10 @@ input[type=range]:active::-webkit-slider-thumb { scale: 1.4; }
 /* в режиме клипа громкость снова видна */
 #flTrack.clip .ft-vol { display: flex !important; }
 .ft-clip { height: min(calc(100vh - 430px), calc(92vw * 9 / 16)) !important; }
+/* 3.6.9: окно клипа без скруглений (иначе по углам были чёрные треугольники), место считает FLEAM */
+.ft-clip { border-radius: 0 !important; aspect-ratio: auto !important; }
+#flTrack.clip .ft-in { align-items: end !important; padding-top: 0 !important; }
+/* 3.6.9: в режиме клипа название и управление всегда прижаты к низу — клип над ними, кнопки сверху его не перекрывают */
+#flTrack.clip .ft-left { position: absolute !important; left: 50% !important; bottom: 22px !important; top: auto !important; transform: translateX(-50%) !important; width: min(760px, 92vw) !important; animation: none !important; }
+#flTrack.clip .ft-t { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+@keyframes clipIn { from { opacity: 0; } }
