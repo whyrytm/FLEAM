@@ -1020,7 +1020,8 @@ const CLIPV = { view: null, id: '', on: false, bounds: null };
 const CLIP_CSS = `html, body { background: transparent !important; overflow: hidden !important; }
   ytd-app, #masthead-container, ytd-popup-container, tp-yt-iron-overlay-backdrop, ytd-consent-bump-v2-lightbox { visibility: hidden !important; }
   video.html5-main-video { visibility: visible !important; position: fixed !important; left: 0 !important; top: 0 !important; width: 100vw !important; height: 100vh !important;
-    object-fit: cover !important; z-index: 2147483646 !important; border-radius: 0 !important; background: #000 !important; transform: none !important; }
+    object-fit: cover !important; z-index: 2147483646 !important; border-radius: 16px !important; background: transparent !important; transform: none !important; clip-path: inset(0 round 16px) !important; }
+  html, body, ytd-app, #page-manager, ytd-watch-flexy, #movie_player, .html5-video-player, .html5-video-container { background: transparent !important; }
   .ytp-chrome-top, .ytp-chrome-bottom, .ytp-gradient-top, .ytp-gradient-bottom, .ytp-watermark, .ytp-pause-overlay, .ytp-ce-element, .ytp-cards-teaser, .ytp-paid-content-overlay,
   .ytp-spinner, .ytp-iv-player-content, .html5-endscreen, .ytp-autonav-endscreen-countdown-overlay, .ytp-overlays-container, .ytp-endscreen-content, .ytp-fullscreen-grid, .ytp-videowall-still { display: none !important; }`;
 function clipView() {
@@ -1028,7 +1029,7 @@ function clipView() {
   if (CLIPV.view && !CLIPV.view.webContents.isDestroyed()) return CLIPV.view;
   ytSes();
   const v = CLIPV.view = new WebContentsView({ webPreferences: { partition: YT_PART, contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false, autoplayPolicy: 'no-user-gesture-required' } });
-  v.setBackgroundColor('#000000'); v.webContents.setAudioMuted(true); v.webContents.setUserAgent(SP_UA);
+  v.setBackgroundColor('#00000000'); if (typeof v.setBorderRadius === 'function') try { v.setBorderRadius(16); } catch {}   // скруглённые углы клипа v.webContents.setAudioMuted(true); v.webContents.setUserAgent(SP_UA);
   v.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   v.webContents.on('will-navigate', (e, url) => { if (!/^https:\/\/(www\.|consent\.)?youtube\.com\//.test(url)) e.preventDefault(); });
   v.webContents.on('dom-ready', () => { v.webContents.insertCSS(CLIP_CSS).catch(() => {}); });

@@ -1166,3 +1166,6 @@ input[type=range]:active::-webkit-slider-thumb { scale: 1.4; }
 @keyframes clipIn { from { opacity: 0; } }
 /* 3.6.9: атрибут hidden всегда прячет (раньше display кнопки «Открыть клип» его перебивал — кнопка не исчезала) */
 [hidden] { display: none !important; }
+/* 3.6.9: клип со скруглёнными углами — подложка тоже круглая и прозрачная, чтобы по углам был фон, а не чёрные треугольники */
+.ft-clip { border-radius: 16px !important; overflow: hidden; }
+#flTrack.clip:not(.clip-wait) .ft-clip { background: transparent !important; box-shadow: 0 30px 90px rgba(0,0,0,.55); }
