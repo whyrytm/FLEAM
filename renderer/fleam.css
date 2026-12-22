@@ -1132,3 +1132,18 @@ input[type=range]:active::-webkit-slider-thumb { scale: 1.4; }
 #flTrack.clip .ft-t { text-shadow: 0 2px 18px rgba(0,0,0,.6); }
 /* 3.6.9: меню всегда поверх «Сейчас играет» и большого плеера */
 #menu { z-index: 300 !important; }
+/* 3.6.9: клип — окно 16:9 сверху по центру (само видео рисует страница YouTube поверх этого места) */
+.ft-clip { position: absolute !important; inset: auto !important; left: 50% !important; top: 76px !important; transform: translateX(-50%);
+  height: min(calc(100vh - 330px), calc(92vw * 9 / 16)); aspect-ratio: 16 / 9; border-radius: 18px; background: rgba(0,0,0,.55) !important; z-index: 3 !important;
+  box-shadow: 0 30px 90px rgba(0,0,0,.6); display: grid; place-items: center; }
+.ft-clip::after { display: none !important; }
+.ft-clip::before { content: ""; width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(255,255,255,.85); border-right-color: transparent; opacity: 0; transition: opacity .2s; animation: jmSpin .8s linear infinite; }
+#flTrack.clip-wait .ft-clip::before { opacity: 1; }
+#flTrack.clip .ft-clip { opacity: 1; animation: clipIn .5s cubic-bezier(.2,.9,.25,1) both; }
+@keyframes clipIn { from { opacity: 0; transform: translateX(-50%) scale(.94); } }
+#flTrack.clip .ft-in { padding-bottom: 28px; }
+#flTrack.clip .ft-left { gap: 14px; }
+.ft-clip { top: 108px !important; height: min(calc(100vh - 380px), calc(92vw * 9 / 16)) !important; }
+#flTrack.clip .ft-spd, #flTrack.clip .ft-vol { display: none !important; }
+#flTrack.clip .ft-left { gap: 10px; }
+#flTrack.clip .ft-t { font-size: clamp(22px, 3.2vw, 38px) !important; }

@@ -1,7 +1,7 @@
 // FLEAM — музыкальное приложение (Electron): SoundCloud + свои mp3.
 // Интерфейс крутится на маленьком сервере только для этого компьютера (127.0.0.1) —
 // так плеер SoundCloud работает как на обычном сайте. Наружу ничего не открывается.
-const { app, BrowserWindow, ipcMain, shell, safeStorage, Menu, net, session, Tray, dialog, nativeImage, screen } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, safeStorage, Menu, net, session, Tray, dialog, nativeImage, screen, WebContentsView } = require('electron');
 // После переименования RYTHM → FLEAM данные остаются в старой папке (библиотека, настройки, вход в SoundCloud)
 try { const oldData = require('path').join(app.getPath('appData'), 'RYTHM'); if (require('fs').existsSync(oldData)) app.setPath('userData', oldData); } catch {}
 const netSock = require('net');
@@ -1012,6 +1012,65 @@ const YT_CLIP = `(async (q) => {
   walk(j.contents); return { items: out };
 })`;
 const ytClipCache = new Map();
+/* 3.6.9: клип показываем не встраиванием (его запрещают многие лейблы, и там водяной знак и плохое качество),
+   а обычной страницей YouTube в твоём же входе (тот же, что играет музыку): так идут и клипы 16+/18+, если аккаунт подтверждён.
+   Страница без звука, от неё видно только само видео; FLEAM держит его в такт с музыкой. */
+const CLIPV = { view: null, id: '', on: false, bounds: null };
+const CLIP_CSS = `html, body { background: transparent !important; overflow: hidden !important; }
+  ytd-app, #masthead-container, ytd-popup-container, tp-yt-iron-overlay-backdrop, ytd-consent-bump-v2-lightbox { visibility: hidden !important; }
+  video.html5-main-video { visibility: visible !important; position: fixed !important; left: 0 !important; top: 0 !important; width: 100vw !important; height: 100vh !important;
+    object-fit: cover !important; z-index: 2147483646 !important; border-radius: 18px !important; background: #000 !important; transform: none !important; }
+  .ytp-chrome-top, .ytp-chrome-bottom, .ytp-gradient-top, .ytp-gradient-bottom, .ytp-watermark, .ytp-pause-overlay, .ytp-ce-element, .ytp-cards-teaser, .ytp-paid-content-overlay,
+  .ytp-spinner, .ytp-iv-player-content, .html5-endscreen, .ytp-autonav-endscreen-countdown-overlay, .ytp-overlays-container { display: none !important; }`;
+function clipView() {
+  const w = mainWin(); if (!w) return null;
+  if (CLIPV.view && !CLIPV.view.webContents.isDestroyed()) return CLIPV.view;
+  ytSes();
+  const v = CLIPV.view = new WebContentsView({ webPreferences: { partition: YT_PART, contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false, autoplayPolicy: 'no-user-gesture-required' } });
+  v.setBackgroundColor('#00000000'); v.webContents.setAudioMuted(true); v.webContents.setUserAgent(SP_UA);
+  v.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  v.webContents.on('will-navigate', (e, url) => { if (!/^https:\/\/(www\.|consent\.)?youtube\.com\//.test(url)) e.preventDefault(); });
+  v.webContents.on('dom-ready', () => { v.webContents.insertCSS(CLIP_CSS).catch(() => {}); });
+  return v;
+}
+function clipAttach(on) {
+  const w = mainWin(), v = CLIPV.view; if (!w || !v) return;
+  const kids = w.contentView.children || [];
+  if (on && !kids.includes(v)) w.contentView.addChildView(v);
+  if (!on && kids.includes(v)) w.contentView.removeChildView(v);
+  CLIPV.on = on;
+}
+ipcMain.handle('clip:prep', async (_, id, t) => {
+  id = String(id || ''); if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return false;
+  const v = clipView(); if (!v) return false;
+  if (CLIPV.id === id) return true;
+  CLIPV.id = id; const at = Math.max(0, Math.floor(+t || 0));
+  v.webContents.loadURL('https://www.youtube.com/watch?v=' + id + (at ? '&t=' + at + 's' : '')).catch(() => {});
+  return true;
+});
+ipcMain.handle('clip:show', (_, on, b) => {
+  if (!CLIPV.view) return false;
+  if (b && isFinite(b.x) && isFinite(b.width) && b.width > 20 && b.height > 20) { CLIPV.bounds = { x: Math.round(b.x), y: Math.round(b.y), width: Math.round(b.width), height: Math.round(b.height) }; CLIPV.view.setBounds(CLIPV.bounds); }
+  clipAttach(!!on); return true;
+});
+// в такт с музыкой: позиция, пауза, скорость; качество — сразу высокое; ответ — готов ли клип и нет ли ошибки
+ipcMain.handle('clip:sync', async (_, o) => {
+  const v = CLIPV.view; if (!v || v.webContents.isDestroyed() || !CLIPV.id) return null;
+  const u = v.webContents.getURL(); if (u && !/consent\./.test(u) && !u.includes(CLIPV.id)) { v.webContents.loadURL('https://www.youtube.com/watch?v=' + CLIPV.id + '&t=' + Math.floor(+o.t || 0) + 's').catch(() => {}); return { ready: false }; }   // YouTube сам ушёл на другое видео — возвращаем клип
+  const T = +o.t || 0, P = !!o.playing, R = +o.rate || 1;
+  const js = `(() => { const v = document.querySelector('video.html5-main-video') || document.querySelector('video'); const p = document.getElementById('movie_player');
+    const er = document.querySelector('.ytp-error, yt-playability-error-supported-renderers'); const err = er && er.offsetParent !== null ? (er.innerText || '').trim().slice(0, 140) : '';
+    if (!v) return { ready: false, err };
+    v.muted = true; try { if (p && p.setPlaybackQualityRange && !window.__fq) { p.setPlaybackQualityRange('hd1080', 'hd1080'); window.__fq = 1; } } catch {}
+    const ad = !!(p && (p.classList.contains('ad-showing') || p.classList.contains('ad-interrupting')));
+    if (ad) { if (isFinite(v.duration)) v.currentTime = v.duration; const s = document.querySelector('.ytp-skip-ad-button, .ytp-ad-skip-button, .ytp-ad-skip-button-modern'); if (s) s.click(); return { ready: false, ad: true }; }
+    if (Math.abs(v.playbackRate - ${R}) > .01) v.playbackRate = ${R};
+    if (isFinite(v.duration) && ${T} < v.duration - .5 && Math.abs(v.currentTime - ${T}) > .7) v.currentTime = ${T} + .15;
+    if (${P} && v.paused && !(isFinite(v.duration) && ${T} >= v.duration - .5)) v.play().catch(() => {}); if (!${P} && !v.paused) v.pause();
+    return { ready: v.readyState >= 2, t: v.currentTime, dur: v.duration || 0, err }; })()`;
+  return Promise.race([v.webContents.executeJavaScript(js, true), wait(1500).then(() => null)]).catch(() => null);
+});
+ipcMain.handle('clip:stop', () => { clipAttach(false); const v = CLIPV.view; if (v && !v.webContents.isDestroyed()) { v.webContents.loadURL('about:blank').catch(() => {}); } CLIPV.id = ''; return true; });
 ipcMain.handle('yt:clip', async (_, q) => {
   q = String(q || '').slice(0, 120).trim(); if (!q) return { items: [] };
   if (ytClipCache.has(q)) return ytClipCache.get(q);
