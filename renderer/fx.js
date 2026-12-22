@@ -153,7 +153,7 @@
     const b = $('ftClip'), k = keyOf(t), tok = ++CL.tok; b.hidden = true; b.classList.remove('on');
     const id = await clipFind(t); if (tok !== CL.tok || !S.cur || keyOf(S.cur) !== k) return;
     b.hidden = !id || !clipOk(); b.classList.toggle('on', CL.on && !!id); if (id && clipOk()) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); CL.prep = id; CL.ready = false; PW.clipPrep(id, S.pos || 0); }
-    if (CL.on) { if (id) { CL.id = id; ft.classList.add('clip-wait'); PW.clipShow(false); } else clipOff(); }
+    if (CL.on) { if (id) { CL.id = id; ft.classList.add('clip-wait'); CL.waitAt = performance.now(); PW.clipShow(false); } else clipOff(); }
     // заранее находим клипы следующих треков очереди — чтобы кнопка появлялась сразу
     setTimeout(async () => { for (const n of (S.queue || []).slice(S.qi + 1, S.qi + 3)) { if (!FT.on) return; try { await clipFind(n); } catch {} } }, 2500);
   }
@@ -166,7 +166,7 @@
   const clipRect = () => { clipFit(); const r = $('ftClipBox').getBoundingClientRect(); return { x: r.left, y: r.top, width: r.width, height: r.height }; };
   addEventListener('resize', () => { if (CL.on) { clipFit(); if (CL.ready && !ft.classList.contains('clip-wait')) PW.clipShow(true, clipRect()); } });
   function clipOn() { const id = CL.cache[keyOf(S.cur || {})]; if (!id || typeof id !== 'string' || !clipOk()) return;
-    CL.on = true; CL.id = id; clearTimeout(CL.stopT); ft.classList.add('clip', 'clip-wait'); requestAnimationFrame(clipFit); const b = $('ftClip'); b.classList.add('on'); b.querySelector('span').textContent = 'Вернуть назад';
+    CL.on = true; CL.id = id; clearTimeout(CL.stopT); ft.classList.add('clip', 'clip-wait'); CL.waitAt = performance.now(); requestAnimationFrame(clipFit); const b = $('ftClip'); b.classList.add('on'); b.querySelector('span').textContent = 'Вернуть назад';
     if (CL.prep !== id) { CL.prep = id; CL.ready = false; PW.clipPrep(id, S.pos || 0); } clipSync(true); }
   function clipOff() { CL.on = false; ft.classList.remove('clip', 'clip-wait'); const b = $('ftClip'); b.classList.remove('on'); b.querySelector('span').textContent = 'Открыть клип'; if (PW.clipShow) PW.clipShow(false); }
   $('ftClip').onclick = () => CL.on ? clipOff() : clipOn();
@@ -179,7 +179,8 @@
     if (!r) return;
     if (r.err) { if (typeof logE === 'function') logE('clip', 'YouTube не показал клип', CL.prep, r.err); const k = keyOf(S.cur || {}); CL.cache[k] = null; clipSave(k, null); CL.prep = ''; $('ftClip').hidden = true;
       if (CL.on) { clipOff(); if (typeof toast === 'function') toast('YouTube не показал этот клип: ' + r.err.split('\n')[0], true); } return; }
-    if (r.ended && CL.on) { clipOff(); return; }   // клип короче трека — дальше снова обложка и волны
+    if (r.ended && CL.on) { clipOff(); return; }
+    if (CL.on && !r.ready && ft.classList.contains('clip-wait') && performance.now() - (CL.waitAt || 0) > 12000) { const k = keyOf(S.cur || {}); CL.cache[k] = null; clipSave(k, null); CL.prep = ''; clipOff(); $('ftClip').hidden = true; if (typeof logE === 'function') logE('clip', 'клип не загрузился за 12 с'); if (typeof toast === 'function') toast('Клип не загрузился — вернул обложку', true); return; }   // клип короче трека — дальше снова обложка и волны
     if (r.ready && !CL.ready) CL.ready = true;
     if (CL.on && CL.ready && ft.classList.contains('clip-wait')) { ft.classList.remove('clip-wait'); PW.clipShow(true, clipRect()); }
   }
