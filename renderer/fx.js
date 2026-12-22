@@ -90,7 +90,7 @@
   const ft = document.createElement('div'); ft.id = 'flTrack';
   ft.innerHTML = `<canvas id="ftBg" width="512" height="288" hidden></canvas><div class="ft-bgi" id="ftBgI"></div><div class="ft-bg2"></div><div class="ft-grain"></div><canvas class="ft-viz" id="ftViz"></canvas>
     <button class="ft-close" id="ftClose" title="Свернуть (Esc)"><img src="img/ic/g-close.svg" alt=""></button>
-    <div class="ft-tools"><button id="ftVz" title="Вид визуализации">Волны</button><button id="ftScene" title="Режим «Сцена»: рабочий стол становится афишей — обои, часы и крупный текст песни (Esc — выйти)">Сцена</button><button id="ftClip" class="ft-clipb" hidden title="Включить клип этого трека с YouTube — музыка играет дальше"><svg viewBox="0 0 24 24" width="15" height="15"><path fill="currentColor" d="M8 5.6v12.8c0 .8.9 1.3 1.6.8l9.6-6.4c.6-.4.6-1.2 0-1.6L9.6 4.8C8.9 4.3 8 4.8 8 5.6z"/></svg><span>Клип</span></button><button id="ftShare" title="Картинка трека для сторис и Discord">Поделиться</button></div><div class="ft-clip" id="ftClipBox"></div>
+    <div class="ft-tools"><button id="ftVz" title="Вид визуализации">Волны</button><button id="ftScene" title="Режим «Сцена»: рабочий стол становится афишей — обои, часы и крупный текст песни (Esc — выйти)">Сцена</button><button id="ftClip" class="ft-clipb" hidden title="Включить клип этого трека с YouTube — музыка играет дальше"><svg viewBox="0 0 24 24" width="15" height="15"><path fill="currentColor" d="M8 5.6v12.8c0 .8.9 1.3 1.6.8l9.6-6.4c.6-.4.6-1.2 0-1.6L9.6 4.8C8.9 4.3 8 4.8 8 5.6z"/></svg><span>Открыть клип</span></button><button id="ftShare" title="Картинка трека для сторис и Discord">Поделиться</button></div><div class="ft-clip" id="ftClipBox"></div>
     <div class="ft-in"><div class="ft-left"><div class="ft-glow" id="ftGlow"></div><img class="ft-cover" id="ftCover" alt="">
       <div><div class="ft-t" id="ftT"></div><div class="ft-a" id="ftA"></div></div>
       <div class="ft-prog"><span id="ftCur">0:00</span><div class="pb" id="ftPb"><i id="ftFill"></i></div><span id="ftDur">0:00</span></div>
@@ -152,16 +152,16 @@
   async function clipTrack(t) {
     const b = $('ftClip'), k = keyOf(t), tok = ++CL.tok; b.hidden = true; b.classList.remove('on');
     const id = await clipFind(t); if (tok !== CL.tok || !S.cur || keyOf(S.cur) !== k) return;
-    b.hidden = !id || !clipOk(); if (id && clipOk()) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); CL.prep = id; CL.ready = false; PW.clipPrep(id, S.pos || 0); }
+    b.hidden = !id || !clipOk(); b.classList.toggle('on', CL.on && !!id); if (id && clipOk()) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); CL.prep = id; CL.ready = false; PW.clipPrep(id, S.pos || 0); }
     if (CL.on) { if (id) { CL.id = id; ft.classList.add('clip-wait'); PW.clipShow(false); } else clipOff(); }
     // заранее находим клипы следующих треков очереди — чтобы кнопка появлялась сразу
     setTimeout(async () => { for (const n of (S.queue || []).slice(S.qi + 1, S.qi + 3)) { if (!FT.on) return; try { await clipFind(n); } catch {} } }, 2500);
   }
   const clipRect = () => { const r = $('ftClipBox').getBoundingClientRect(); return { x: r.left, y: r.top, width: r.width, height: r.height }; };
   function clipOn() { const id = CL.cache[keyOf(S.cur || {})]; if (!id || typeof id !== 'string' || !clipOk()) return;
-    CL.on = true; CL.id = id; clearTimeout(CL.stopT); ft.classList.add('clip', 'clip-wait'); const b = $('ftClip'); b.classList.add('on'); b.querySelector('span').textContent = 'Скрыть клип';
+    CL.on = true; CL.id = id; clearTimeout(CL.stopT); ft.classList.add('clip', 'clip-wait'); const b = $('ftClip'); b.classList.add('on'); b.querySelector('span').textContent = 'Вернуть назад';
     if (CL.prep !== id) { CL.prep = id; CL.ready = false; PW.clipPrep(id, S.pos || 0); } clipSync(true); }
-  function clipOff() { CL.on = false; ft.classList.remove('clip', 'clip-wait'); const b = $('ftClip'); b.classList.remove('on'); b.querySelector('span').textContent = 'Клип'; if (PW.clipShow) PW.clipShow(false); }
+  function clipOff() { CL.on = false; ft.classList.remove('clip', 'clip-wait'); const b = $('ftClip'); b.classList.remove('on'); b.querySelector('span').textContent = 'Открыть клип'; if (PW.clipShow) PW.clipShow(false); }
   $('ftClip').onclick = () => CL.on ? clipOff() : clipOn();
   new ResizeObserver(() => { if (CL.on && CL.ready) PW.clipShow(true, clipRect()); }).observe($('ftClipBox'));
   // держим клип в такт: в режиме клипа — постоянно, в фоне (заранее загружен) — раз в 2 с стоит на паузе в нужном месте
@@ -230,7 +230,7 @@
     if (!FT.on) { FT.raf = 0; return; } FT.raf = requestAnimationFrame(ftLoop);
     if (document.hidden || ts - last < 33) return; last = ts;
     if (ts - lastSync > 300) { lastSync = ts; ftSync(); clipSync(); }
-    $('ftCur').textContent = fmt(S.pos); $('ftDur').textContent = fmt(S.dur); $('ftFill').style.width = (S.dur ? Math.min(100, S.pos / S.dur * 100) : 0) + '%';
+    if (!FT.drag) { $('ftCur').textContent = fmt(S.pos); $('ftFill').style.width = (S.dur ? Math.min(100, S.pos / S.dur * 100) : 0) + '%'; } $('ftDur').textContent = fmt(S.dur);
     ftLyrTick();
     // визуализатор снизу: несколько светящихся волн (как неоновые эквалайзеры)
     const cv = $('ftViz'), W = cv.clientWidth, Hh = cv.clientHeight; if (!W || S.set.ftViz === 'off') return;   // 3.5.7: волны как в 3.4.0 (без вспышек под бит)
@@ -268,7 +268,14 @@
   $('ftPlay').onclick = () => toggle(); $('ftNext').onclick = () => next(); $('ftPrev').onclick = () => prev();
   $('ftShuf').onclick = () => document.getElementById('bShuf').click();
   $('ftLike').onclick = () => { if (S.cur) { toggleLike(S.cur); FT.lyrKey = FT.lyrKey; ftSync(); } };
-  $('ftPb').onclick = e => { const r = e.currentTarget.getBoundingClientRect(); if (S.dur && S.engine && E[S.engine].seek) E[S.engine].seek((e.clientX - r.left) / r.width * S.dur); };
+  // 3.6.9: кружок на полосе — тянешь, трек перематывается (как внизу плеера)
+  { const pb = $('ftPb'); let drag = false;
+    const at = e => { const r = pb.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); };
+    const show = k => { $('ftFill').style.width = (k * 100) + '%'; $('ftCur').textContent = fmt(k * (S.dur || 0)); };
+    pb.addEventListener('pointerdown', e => { if (e.button || !S.dur) return; drag = FT.drag = true; pb.classList.add('drag'); pb.setPointerCapture(e.pointerId); show(at(e)); e.preventDefault(); });
+    pb.addEventListener('pointermove', e => { if (drag) show(at(e)); });
+    const up = e => { if (!drag) return; drag = FT.drag = false; pb.classList.remove('drag'); const k = at(e); if (S.dur && S.engine && E[S.engine].seek) E[S.engine].seek(k * S.dur); };
+    pb.addEventListener('pointerup', up); pb.addEventListener('pointercancel', () => { drag = FT.drag = false; pb.classList.remove('drag'); }); }
   $('ftLyr').onclick = e => { const p = e.target.closest('[data-t]'); if (p && S.engine && E[S.engine].seek) E[S.engine].seek(+p.dataset.t); };
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && FT.on) { e.preventDefault(); ftClose(); } });
   // открыть: обложка или название в плеере снизу, обложка в правой панели
