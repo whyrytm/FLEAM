@@ -90,7 +90,7 @@
   const ft = document.createElement('div'); ft.id = 'flTrack';
   ft.innerHTML = `<canvas id="ftBg" width="512" height="288" hidden></canvas><div class="ft-bgi" id="ftBgI"></div><div class="ft-bg2"></div><div class="ft-grain"></div><canvas class="ft-viz" id="ftViz"></canvas>
     <button class="ft-close" id="ftClose" title="Свернуть (Esc)"><img src="img/ic/g-close.svg" alt=""></button>
-    <div class="ft-tools"><button id="ftVz" title="Вид визуализации">Волны</button><button id="ftScene" title="Режим «Сцена»: рабочий стол становится афишей — обои, часы и крупный текст песни (Esc — выйти)">Сцена</button><button id="ftShare" title="Картинка трека для сторис и Discord">Поделиться</button></div>
+    <div class="ft-tools"><button id="ftVz" title="Вид визуализации">Волны</button><button id="ftScene" title="Режим «Сцена»: рабочий стол становится афишей — обои, часы и крупный текст песни (Esc — выйти)">Сцена</button><button id="ftClip" class="ft-clipb" hidden title="Включить клип этого трека с YouTube — музыка играет дальше"><svg viewBox="0 0 24 24" width="15" height="15"><path fill="currentColor" d="M8 5.6v12.8c0 .8.9 1.3 1.6.8l9.6-6.4c.6-.4.6-1.2 0-1.6L9.6 4.8C8.9 4.3 8 4.8 8 5.6z"/></svg><span>Клип</span></button><button id="ftShare" title="Картинка трека для сторис и Discord">Поделиться</button></div><div class="ft-clip" id="ftClipBox"></div>
     <div class="ft-in"><div class="ft-left"><div class="ft-glow" id="ftGlow"></div><img class="ft-cover" id="ftCover" alt="">
       <div><div class="ft-t" id="ftT"></div><div class="ft-a" id="ftA"></div></div>
       <div class="ft-prog"><span id="ftCur">0:00</span><div class="pb" id="ftPb"><i id="ftFill"></i></div><span id="ftDur">0:00</span></div>
@@ -104,7 +104,7 @@
   const $ = id => document.getElementById(id), fmt = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   const FT = { on: false, key: '', lyrKey: '', idx: -2, raf: 0, sm: null };
   function ftOpen() { if (!S.cur) return; ftVolShow(); if (window.ftVzSync) ftVzSync(); FT.on = true; FT.key = ''; FT.lyrKey = ''; ft.classList.remove('out'); ft.classList.add('on'); ftSync(); ftLoop(); setTimeout(() => { if (FT.on && typeof BG !== 'undefined' && BG.cover) BG.cover(true); }, 650); }
-  function ftClose() { if (!FT.on) return; FT.on = false; if (typeof BG !== 'undefined' && BG.cover) BG.cover(false); ft.classList.add('out'); setTimeout(() => { if (!FT.on) ft.classList.remove('on', 'out'); }, 340); }
+  function ftClose() { if (!FT.on) return; FT.on = false; clipOff(true); if (typeof BG !== 'undefined' && BG.cover) BG.cover(false); ft.classList.add('out'); setTimeout(() => { if (!FT.on) ft.classList.remove('on', 'out'); }, 340); }
   window.ftSpdSync = () => { const m = S.speed || 'norm'; ft.querySelectorAll('[data-sp]').forEach(b => b.classList.toggle('on', b.dataset.sp === m)); };
   ft.addEventListener('click', e => { const b = e.target.closest('[data-sp]'); if (b && window.setSpeed) setSpeed(b.dataset.sp); });
   window.ftSpdSync();
@@ -124,6 +124,59 @@
   { const d = document.getElementById('vol'); if (d) d.addEventListener('input', () => { if (FT.on) ftVolShow(); }); }
   document.addEventListener('keydown', e => { if (FT.on && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) setTimeout(ftVolShow, 0); });
   ftVolShow();
+  /* ---- 3.6.9: клип трека — кнопка «Клип» в большом плеере. Клип с YouTube идёт без звука, в такт с музыкой ---- */
+  const CL = { cache: {}, on: false, id: '', key: '', ready: false, t: 0, at: 0, st: -1, fixAt: 0, rate: 1, tok: 0 };
+  const clipCore = x => (typeof normT === 'function' ? normT : y => String(y || '').toLowerCase())(String(x || '').replace(/^[^-–—]{1,60}\s[-–—]\s/, '').replace(/\s*[\(\[].*?[\)\]]/g, ''));
+  async function clipFind(t) {
+    const k = keyOf(t); if (k in CL.cache) return CL.cache[k];
+    if (!PW.ytClip || t.src === 'file' || t.src === 'radio') return (CL.cache[k] = null);
+    const art = String(t.artist || '').replace(/\s*-\s*topic$/i, ''), title = String(t.title || '');
+    const p = (async () => {
+      let r; try { r = await PW.ytClip(((/youtube|spotify|soundcloud/i.test(art) ? '' : art + ' ') + title).replace(/\s*[\(\[](official|music video|lyric|audio|video|клип)[^\)\]]*[\)\]]/ig, '').slice(0, 110)); } catch { r = null; }
+      const items = (r && r.items) || [], own = t.src === 'yt' && E.yt.vid ? E.yt.vid(t) : '';
+      const nt = typeof normT === 'function' ? normT : y => String(y || '').toLowerCase(), ss = typeof simStr === 'function' ? simStr : () => 0;
+      const tv = [clipCore(title), nt(title), nt(String(title).replace(/\s*[\(\[].*?[\)\]]/g, ''))].filter(Boolean);
+      const sim = c => { const cv = [clipCore(c.title), nt(c.title), nt(String(c.title).replace(/\s*[\(\[].*?[\)\]]/g, ''))]; let b = 0; for (const a of tv) for (const x of cv) { b = Math.max(b, ss(a, x)); if (a.length > 3 && x.includes(a)) b = Math.max(b, .9); if (x.length > 4 && a.includes(x)) b = Math.max(b, .8); } return b; };
+      const ok = items.map(c => ({ c, v: sim(c) + (c.vt === 'OMV' ? .15 : 0) + (c.id === own ? .3 : 0) + (art && (c.channel + ' ' + c.title).toLowerCase().includes(art.toLowerCase().split(/,|&| x /)[0].trim()) ? .1 : 0) }))
+        .filter(x => x.v >= .75 && !(t.dur && x.c.dur && x.c.dur > t.dur * 1.6 + 30)).sort((a, b) => b.v - a.v);
+      return ok.length ? ok[0].c.id : null;
+    })();
+    CL.cache[k] = p; const id = await p; CL.cache[k] = id; return id;
+  }
+  async function clipTrack(t) {
+    const b = $('ftClip'), k = keyOf(t), tok = ++CL.tok; b.hidden = true; b.classList.remove('on');
+    const id = await clipFind(t); if (tok !== CL.tok || !S.cur || keyOf(S.cur) !== k) return;
+    b.hidden = !id; if (id) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
+    if (CL.on) { if (id) clipLoad(id); else clipOff(); }
+  }
+  const clipCmd = (func, args = []) => { const f = $('ftClipBox').querySelector('iframe'); if (f && f.contentWindow) f.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args, id: 1, channel: 'widget' }), 'https://www.youtube-nocookie.com'); };
+  function clipLoad(id) {
+    CL.id = id; CL.ready = false; CL.st = -1; CL.t = 0; CL.at = 0; CL.rate = 1;
+    const st = Math.max(0, Math.floor(S.pos || 0)), box = $('ftClipBox');
+    box.innerHTML = `<iframe allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=1&controls=0&disablekb=1&fs=0&iv_load_policy=3&modestbranding=1&playsinline=1&rel=0&start=${st}&enablejsapi=1&origin=${encodeURIComponent(location.origin)}"></iframe>`;
+    const f = box.querySelector('iframe'); let n = 0; const hello = () => { if (CL.ready || n++ > 40 || !f.isConnected) return; try { f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), 'https://www.youtube-nocookie.com'); } catch {} setTimeout(hello, 250); };
+    f.addEventListener('load', hello);
+  }
+  function clipOn() { const id = CL.cache[keyOf(S.cur || {})]; if (!id || typeof id !== 'string') return; CL.on = true; ft.classList.add('clip'); $('ftClip').classList.add('on'); $('ftClip').querySelector('span').textContent = 'Волны'; clipLoad(id); }
+  function clipOff(quiet) { CL.on = false; CL.tok += quiet ? 1 : 0; ft.classList.remove('clip'); const b = $('ftClip'); b.classList.remove('on'); b.querySelector('span').textContent = 'Клип'; setTimeout(() => { if (!CL.on) $('ftClipBox').innerHTML = ''; }, 400); }
+  $('ftClip').onclick = () => CL.on ? clipOff() : clipOn();
+  window.addEventListener('message', e => {
+    if (e.origin !== 'https://www.youtube-nocookie.com' || !CL.on) return; let d; try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch { return; }
+    if (!d || !d.event) return;
+    if (d.event === 'onReady' || d.event === 'initialDelivery') { CL.ready = true; clipCmd('mute'); }
+    if (d.event === 'infoDelivery' && d.info) { CL.ready = true; if (typeof d.info.currentTime === 'number') { CL.t = d.info.currentTime; CL.at = performance.now(); } if (typeof d.info.playerState === 'number') CL.st = d.info.playerState; if (d.info.playbackRate) CL.rate = d.info.playbackRate; }
+    if (d.event === 'onError') { if (typeof logE === 'function') logE('clip', 'YouTube не показал клип', CL.id, d.info); CL.cache[keyOf(S.cur || {})] = null; clipOff(); $('ftClip').hidden = true; if (typeof toast === 'function') toast('YouTube не дал показать этот клип', true); }
+  });
+  // держим клип в такт: пауза/игра как у музыки, расхождение больше 0,7 с — перематываем
+  function clipSync() {
+    if (!CL.on || !CL.ready) return;
+    const want = S.pos || 0, sp = { slow: .82, fast: 1.22 }[S.speed] || 1;
+    if (Math.abs(CL.rate - sp) > .01) { clipCmd('setPlaybackRate', [sp]); CL.rate = sp; }
+    if (!S.playing) { if (CL.st === 1 || CL.st === 3) clipCmd('pauseVideo'); return; }
+    if (CL.st !== 1 && CL.st !== 3) clipCmd('playVideo');
+    const vt = CL.t + (CL.st === 1 ? (performance.now() - CL.at) / 1000 * CL.rate : 0);
+    if (CL.at && Math.abs(vt - want) > .7 && performance.now() - CL.fixAt > 2500) { CL.fixAt = performance.now(); clipCmd('seekTo', [want + .3, true]); }
+  }
   window.trackScreen = ftOpen; window.flSyncTc = () => syncTc();
   function ftSync() {
     const t = S.cur; if (!t) return ftClose();
@@ -133,6 +186,7 @@
       $('ftCover').src = cv; ftBgPaint(cv); $('ftGlow').style.backgroundImage = `url("${cv}")`;
       $('ftT').textContent = t.title || ''; $('ftT').title = t.title || ''; $('ftA').textContent = t.artist || '';
       $('ftCover').style.animation = 'none'; void $('ftCover').offsetWidth; $('ftCover').style.animation = '';
+      clipTrack(t);
     }
     const liked = isLiked(t); const lb = $('ftLike'); lb.classList.toggle('on', liked); lb.style.backgroundImage = liked ? 'none' : 'url(img/ic/g-heartline.svg)';
     lb.innerHTML = liked ? '<span style="position:absolute;inset:18%;background:rgb(var(--tc));-webkit-mask:url(img/ic/g-heart.svg) center/contain no-repeat;filter:drop-shadow(0 0 8px rgb(var(--tc)))"></span>' : ''; lb.style.position = 'relative';
@@ -177,7 +231,7 @@
   function ftLoop(ts = 0) {
     if (!FT.on) { FT.raf = 0; return; } FT.raf = requestAnimationFrame(ftLoop);
     if (document.hidden || ts - last < 33) return; last = ts;
-    if (ts - lastSync > 300) { lastSync = ts; ftSync(); }
+    if (ts - lastSync > 300) { lastSync = ts; ftSync(); clipSync(); }
     $('ftCur').textContent = fmt(S.pos); $('ftDur').textContent = fmt(S.dur); $('ftFill').style.width = (S.dur ? Math.min(100, S.pos / S.dur * 100) : 0) + '%';
     ftLyrTick();
     // визуализатор снизу: несколько светящихся волн (как неоновые эквалайзеры)

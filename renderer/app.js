@@ -129,7 +129,7 @@ function menu(x, y, items) {
   m.innerHTML = items.map((it, k) => it === '-' ? '<hr>' : `<button data-k="${k}"${it.ic ? ' class="mi-b"' : ''}>${it.ic ? `<img class="mi" src="img/ic/g-${it.ic}.svg" alt="">` : ''}<span>${it.label}</span></button>`).join('');
   clearTimeout(menuT); m.classList.remove('out'); m.classList.add('on');
   const r = m.getBoundingClientRect();
-  m.style.left = Math.min(x, innerWidth - r.width - 10) + 'px'; m.style.top = Math.min(y, innerHeight - r.height - 10) + 'px';
+  m.style.left = Math.max(10, Math.min(x, innerWidth - r.width - 10)) + 'px'; m.style.top = Math.max(10, Math.min(y, innerHeight - r.height - 10)) + 'px';
   m.onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; menuClose(); items[+b.dataset.k].fn(); };
 }
 let menuT = 0;
@@ -3543,11 +3543,11 @@ function npOpen(on) {
   document.body.classList.toggle('np-open', open);
   if (open) {
     const t = S.cur;
-    $('npInfo').innerHTML = `${t.src === 'file' || t.src === 'sp' || !S.set.showWidget ? `<img class="np-cover" src="${esc(t.cover || 'img/cover.svg')}" alt="">` : ''}<div class="np-t"><small>${{ sc: 'SoundCloud', file: 'MP3', sp: 'Spotify' }[t.src]}</small><b>${esc(t.title)}</b><span>${esc(t.artist || '')}</span></div>
+    $('npInfo').innerHTML = `${t.src === 'file' || t.src === 'sp' || !S.set.showWidget ? `<img class="np-cover" src="${esc(t.cover || 'img/cover.svg')}" alt="">` : ''}<div class="np-t"><small>${{ sc: 'SoundCloud', file: 'MP3', sp: 'Spotify', yt: 'YouTube Music', radio: 'Радио' }[t.src] || ''}</small><b>${esc(t.title)}</b><span>${esc(t.artist || '')}</span></div>
       <div class="np-b">${t.src === 'sc' ? `<button class="btn ghost sm" id="npSrc">SoundCloud ↗</button>` : ''}<button class="btn ghost sm" id="npMore">⋯ Ещё</button><button class="btn ghost sm" id="npClose">✕ Свернуть</button></div>`;
     $('npClose').onclick = () => npOpen(false);
     if ($('npSrc')) $('npSrc').onclick = () => PW.open(t.id);
-    $('npMore').onclick = e => trackMenu(e.clientX - 200, e.clientY - 300, t, 'bar', 0);
+    $('npMore').onclick = e => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); trackMenu(r.left, r.bottom + 6, t, 'bar', 0); };
   }
 }
 $('bCover').onclick = () => window.trackScreen ? trackScreen() : npOpen();

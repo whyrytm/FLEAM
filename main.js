@@ -24,7 +24,7 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
 const CSP = [
   "default-src 'self'",
   "script-src 'self' https://w.soundcloud.com",
-  "frame-src https://w.soundcloud.com",
+  "frame-src https://w.soundcloud.com https://www.youtube-nocookie.com",   // 3.6.9: клип трека в большом плеере
   "img-src 'self' data: blob: https:",
   "media-src 'self' blob: https: http:",   // + интернет-радио (звук не может запускать код)
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
@@ -987,6 +987,39 @@ ipcMain.handle('yt:search', async (_, q) => {
     const f = await Promise.race([w.webContents.executeJavaScript(YT_FAST + '(' + JSON.stringify(q) + ')', true), wait(5000).then(() => null)]).catch(() => null);
     if (f && f.items && f.items.length) return { items: f.items.slice(0, 20), pls: f.pls || [] };
     return { items: r ? r.items.slice(0, 20) : [], pls: [] };
+  };
+  const p = ytSearchBusy.then(run, run); ytSearchBusy = p.catch(() => {}); return p;
+});
+// 3.6.9: клип к треку для большого плеера — ищем на YouTube Music только видео (официальный клип в приоритете)
+const YT_CLIP = `(async (q) => {
+  if (!window.ytcfg || !ytcfg.get) return null;
+  const ctx = ytcfg.get('INNERTUBE_CONTEXT'), key = ytcfg.get('INNERTUBE_API_KEY'); if (!ctx) return null;
+  const r = await fetch('/youtubei/v1/search?prettyPrint=false' + (key ? '&key=' + key : ''), { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', 'X-Goog-AuthUser': '0', 'X-Origin': location.origin }, body: JSON.stringify({ context: ctx, query: q }) });
+  if (!r.ok) return null; const j = await r.json(); const out = [], seen = new Set();
+  const txt = c => c && c.text && c.text.runs ? c.text.runs.map(x => x.text).join('') : '', runs = r => r && r.runs ? r.runs.map(x => x.text).join('') : '';
+  const walk = o => { if (!o || typeof o !== 'object' || out.length >= 20) return; if (Array.isArray(o)) { o.forEach(walk); return; }
+    const m = o.musicResponsiveListItemRenderer || o.musicCardShelfRenderer;
+    if (m) { const js = JSON.stringify(m), vt = (js.match(/MUSIC_VIDEO_TYPE_([A-Z_]+)/) || [])[1] || '';
+      const id = (m.playlistItemData && m.playlistItemData.videoId) || (js.match(/"videoId":"([A-Za-z0-9_-]{11})"/) || [])[1];
+      if (id && !seen.has(id) && (vt === 'OMV' || vt === 'UGC' || vt === 'OFFICIAL_SOURCE_MUSIC')) { seen.add(id);
+        const fc = (m.flexColumns || []).map(c => c.musicResponsiveListItemFlexColumnRenderer);
+        const title = (fc.length ? txt(fc[0]) : '') || runs(m.title), parts = (fc.length ? txt(fc[1]) : runs(m.subtitle)).split('•').map(x => x.trim()).filter(Boolean);
+        if (parts.length > 1 && /^(video|видео|відео)$/i.test(parts[0])) parts.shift();
+        const d = /^(?:(\\d+):)?(\\d+):(\\d{2})$/.exec(parts[parts.length - 1] || '');
+        out.push({ id, vt, title: title.slice(0, 200), channel: (parts[0] || '').slice(0, 120), dur: d ? (d[1] ? +d[1] * 3600 : 0) + +d[2] * 60 + +d[3] : 0 }); }
+      if (o.musicCardShelfRenderer && m.contents) walk(m.contents); return; }
+    for (const k in o) walk(o[k]); };
+  walk(j.contents); return { items: out };
+})`;
+const ytClipCache = new Map();
+ipcMain.handle('yt:clip', async (_, q) => {
+  q = String(q || '').slice(0, 120).trim(); if (!q) return { items: [] };
+  if (ytClipCache.has(q)) return ytClipCache.get(q);
+  const run = async () => {
+    const w = await ytSearchPage();
+    if (!/^https:\/\/music\.youtube\.com\//.test(w.webContents.getURL())) { await w.loadURL('https://music.youtube.com/').catch(() => {}); await ytConsent(w); }
+    const f = await Promise.race([w.webContents.executeJavaScript(YT_CLIP + '(' + JSON.stringify(q) + ')', true), wait(7000).then(() => null)]).catch(() => null);
+    const res = { items: f && f.items ? f.items.slice(0, 12) : [] }; if (f) { ytClipCache.set(q, res); if (ytClipCache.size > 300) ytClipCache.delete(ytClipCache.keys().next().value); } return res;
   };
   const p = ytSearchBusy.then(run, run); ytSearchBusy = p.catch(() => {}); return p;
 });

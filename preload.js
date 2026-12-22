@@ -24,6 +24,7 @@ contextBridge.exposeInMainWorld('pw', {
   ytState: () => ipcRenderer.invoke('ytp:state'),
   ytCmd: (c, a) => ipcRenderer.invoke('ytp:cmd', String(c), +a || 0),
   ytSearch: q => ipcRenderer.invoke('yt:search', String(q || '')),
+  ytClip: q => ipcRenderer.invoke('yt:clip', String(q || '')),
   ytRelated: id => ipcRenderer.invoke('yt:related', String(id || '')),
   ytSuggest: (q, hl) => ipcRenderer.invoke('yt:suggest', String(q || ''), String(hl || '')),
   ytStatus: () => ipcRenderer.invoke('yt:status'),

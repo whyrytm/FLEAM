@@ -1113,3 +1113,22 @@ input[type=range]:active::-webkit-slider-thumb { scale: 1.4; }
   .titlebar { -webkit-app-region: drag !important; padding-right: 150px !important; }
   .titlebar button, .titlebar input, .titlebar a, .titlebar label, .titlebar .m-menu, .titlebar .tb-theme, .titlebar .tb-ic, .titlebar form { -webkit-app-region: no-drag; }
 }
+
+/* ===== 3.6.9: клип в большом плеере ===== */
+.ft-clipb { display: inline-flex; align-items: center; gap: 7px; }
+.ft-clipb svg { transition: transform .3s cubic-bezier(.2,.9,.25,1.4); }
+.ft-clipb:hover svg { transform: scale(1.2); }
+.ft-clipb.on { background: #fff !important; color: #111 !important; }
+.ft-clipb.pop { animation: clipPop .5s cubic-bezier(.2,.9,.25,1.4); }
+@keyframes clipPop { from { opacity: 0; transform: translateY(-6px) scale(.85); } }
+.ft-clip { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .6s ease; background: #000; }
+.ft-clip iframe { position: absolute; left: 50%; top: 50%; width: max(100vw, 177.78vh); height: max(100vh, 56.25vw); transform: translate(-50%, -50%) scale(1.02); border: 0; }
+#flTrack.clip .ft-clip { opacity: 1; }
+#flTrack.clip .ft-clip::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.45) 0%, rgba(0,0,0,0) 22%, rgba(0,0,0,0) 48%, rgba(0,0,0,.82) 100%); }
+#flTrack.clip .ft-cover, #flTrack.clip .ft-glow, #flTrack.clip .ft-viz, #flTrack.clip .ft-right { opacity: 0; pointer-events: none; transition: opacity .4s; }
+#flTrack.clip .ft-cover, #flTrack.clip .ft-glow { position: absolute; }
+#flTrack.clip .ft-in { grid-template-columns: minmax(0, 1fr); align-items: end; justify-items: center; padding-bottom: 40px; }
+#flTrack.clip .ft-left { align-items: center; text-align: center; max-width: min(760px, 90vw); animation: svIn .5s cubic-bezier(.2,.9,.25,1) both; }
+#flTrack.clip .ft-t { text-shadow: 0 2px 18px rgba(0,0,0,.6); }
+/* 3.6.9: меню всегда поверх «Сейчас играет» и большого плеера */
+#menu { z-index: 300 !important; }
