@@ -1029,10 +1029,12 @@ function clipView() {
   if (CLIPV.view && !CLIPV.view.webContents.isDestroyed()) return CLIPV.view;
   ytSes();
   const v = CLIPV.view = new WebContentsView({ webPreferences: { partition: YT_PART, contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false, autoplayPolicy: 'no-user-gesture-required' } });
-  v.setBackgroundColor('#00000000'); if (typeof v.setBorderRadius === 'function') try { v.setBorderRadius(16); } catch {}   // скруглённые углы клипа v.webContents.setAudioMuted(true); v.webContents.setUserAgent(SP_UA);
+  v.setBackgroundColor('#00000000'); if (typeof v.setBorderRadius === 'function') try { v.setBorderRadius(16); } catch {}   // скруглённые углы клипа
+  v.webContents.setAudioMuted(true); v.webContents.setUserAgent(SP_UA);   // клип всегда без звука: звук — только у музыки
   v.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   v.webContents.on('will-navigate', (e, url) => { if (!/^https:\/\/(www\.|consent\.)?youtube\.com\//.test(url)) e.preventDefault(); });
-  v.webContents.on('dom-ready', () => { v.webContents.insertCSS(CLIP_CSS).catch(() => {}); });
+  v.webContents.on('dom-ready', () => { v.webContents.setAudioMuted(true); v.webContents.insertCSS(CLIP_CSS).catch(() => {}); });
+  v.webContents.on('audio-state-changed', () => { if (!v.webContents.isDestroyed() && !v.webContents.isAudioMuted()) v.webContents.setAudioMuted(true); });
   return v;
 }
 function clipAttach(on) {
@@ -1059,6 +1061,7 @@ ipcMain.handle('clip:show', (_, on, b) => {
 // в такт с музыкой: позиция, пауза, скорость; качество — сразу высокое; ответ — готов ли клип и нет ли ошибки
 ipcMain.handle('clip:sync', async (_, o) => {
   const v = CLIPV.view; if (!v || v.webContents.isDestroyed() || !CLIPV.id) return null;
+  if (!v.webContents.isAudioMuted()) v.webContents.setAudioMuted(true);
   const u = v.webContents.getURL(); if (u && !/consent\./.test(u) && !u.includes(CLIPV.id)) { v.webContents.loadURL('https://www.youtube.com/watch?v=' + CLIPV.id + '&t=' + Math.floor(+o.t || 0) + 's').catch(() => {}); return { ready: false }; }   // YouTube сам ушёл на другое видео — возвращаем клип
   const T = +o.t || 0, P = !!o.playing, R = +o.rate || 1;
   const js = `(() => { if (!document.getElementById('fleamclip') && document.head) { const st = document.createElement('style'); st.id = 'fleamclip'; st.textContent = ${JSON.stringify(CLIP_CSS)}; document.head.appendChild(st); }
